@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#13201b" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>Picozapato — Tomodachi del Humedal</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' shape-rendering='crispEdges'%3E%3Crect width='16' height='16' fill='%2313201b'/%3E%3Crect x='4' y='2' width='6' height='5' fill='%236c8294'/%3E%3Crect x='8' y='4' width='5' height='4' fill='%23d4b483'/%3E%3Crect x='12' y='6' width='2' height='3' fill='%23b5925d'/%3E%3Crect x='7' y='3' width='1' height='1' fill='%23f5c542'/%3E%3Crect x='5' y='7' width='5' height='6' fill='%235a7082'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="app-backdrop">
+    <main class="phone-shell" id="app-shell" aria-label="Juego Picozapato">
+      <!-- TOP BAR -->
+      <header class="top-bar">
+        <div class="pet-identity">
+          <div class="pet-name-row">
+            <button type="button" class="pet-name-btn" id="btn-rename" title="Cambiar nombre">
+              <span class="pet-name-text" id="pet-name">Rex</span>
+              <span class="rename-glyph" aria-hidden="true">✎</span>
+            </button>
+            <span class="stage-pill" id="stage-pill">Huevo</span>
+          </div>
+          <div class="growth-row" aria-label="Progreso de etapa">
+            <div class="growth-track">
+              <div class="growth-fill" id="growth-fill" style="width: 0%"></div>
+            </div>
+            <span class="growth-label" id="growth-label">0%</span>
+          </div>
+        </div>
+
+        <div class="top-actions">
+          <div class="fish-pill" id="fish-pill" title="Peces pulmonados">
+            <canvas class="pixel-icon" data-icon="fish" width="16" height="16" aria-hidden="true"></canvas>
+            <span class="fish-count" id="fish-count">10</span>
+          </div>
+          <button type="button" class="icon-btn" id="btn-audio" aria-label="Activar o silenciar sonido" title="Sonido">
+            <canvas class="pixel-icon" id="audio-icon" data-icon="sound_on" width="16" height="16" aria-hidden="true"></canvas>
+          </button>
+          <button type="button" class="icon-btn" id="btn-settings" aria-label="Ajustes y accesorios" title="Ajustes y accesorios">
+            <span class="gear-glyph" aria-hidden="true">⚙</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- COMPACT STAT METER STRIP -->
+      <section class="stats-strip" id="stats-strip" aria-label="Estado del Picozapato">
+        <!-- Egg Mode Strip (Stage 0) -->
+        <div class="stats-egg-grid" id="stats-egg">
+          <div class="stat-item stat-item--wide">
+            <div class="stat-head">
+              <span class="stat-name">Calor del Huevo</span>
+              <span class="stat-val" id="val-warmth">25%</span>
+            </div>
+            <div class="pixel-bar"><div class="pixel-bar-fill" id="bar-warmth" style="width: 25%"></div></div>
+          </div>
+          <div class="stat-item stat-item--wide">
+            <div class="stat-head">
+              <span class="stat-name">Eclosión</span>
+              <span class="stat-val" id="val-hatch">0%</span>
+            </div>
+            <div class="pixel-bar"><div class="pixel-bar-fill pixel-bar-fill--gold" id="bar-hatch" style="width: 0%"></div></div>
+          </div>
+          <div class="stat-item stat-item--compact">
+            <div class="stat-head">
+              <span class="stat-name">Nido</span>
+              <span class="stat-val" id="val-egg-habitat">85</span>
+            </div>
+            <div class="pixel-bar"><div class="pixel-bar-fill" id="bar-egg-habitat" style="width: 85%"></div></div>
+          </div>
+        </div>
+
+        <!-- Bird Mode Strip (Stage 1-3) -->
+        <div class="stats-bird-grid hidden" id="stats-bird">
+          <div class="stat-item">
+            <div class="stat-head">
+              <span class="stat-name">Hambre</span>
+              <span class="stat-val" id="val-hunger">80</span>
+            </div>
+            <div class="pixel-bar"><div class="pixel-bar-fill" id="bar-hunger" style="width: 80%"></div></div>
+          </div>
+          <div class="stat-item">
+            <div class="stat-head">
+              <span class="stat-name">Ánimo</span>
+              <span class="stat-val" id="val-mood">80</span>
+            </div>
+            <div class="pixel-bar"><div class="pixel-bar-fill" id="bar-mood" style="width: 80%"></div></div>
+          </div>
+          <div class="stat-item">
+            <div class="stat-head">
+              <span class="stat-name">Humedal</span>
+              <span class="stat-val" id="val-habitat">85</span>
+            </div>
+            <div class="pixel-bar"><div class="pixel-bar-fill" id="bar-habitat" style="width: 85%"></div></div>
+          </div>
+          <div class="stat-item">
+            <div class="stat-head">
+              <span class="stat-name">Energía</span>
+              <span class="stat-val" id="val-energy">90</span>
+            </div>
+            <div class="pixel-bar"><div class="pixel-bar-fill" id="bar-energy" style="width: 90%"></div></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- HERO SWAMP CANVAS -->
+      <section class="stage-frame" aria-label="Humedal del Picozapato">
+        <div class="stage-viewport" id="stage-viewport">
+          <canvas id="swamp-canvas" width="180" height="210"></canvas>
+
+          <!-- Floating status chips -->
+          <div class="stage-chips" aria-live="polite">
+            <span class="stage-chip stage-chip--sleep hidden" id="chip-sleep">💤 Durmiendo</span>
+            <span class="stage-chip stage-chip--demo hidden" id="chip-demo">⚡ Demo</span>
+          </div>
+
+          <!-- Toast Banner Container -->
+          <div class="toast-stack" id="toast-stack" aria-live="polite"></div>
+
+          <!-- Subtle tap hint -->
+          <div class="stage-hint" id="stage-hint">Toca el huevo para darle calor</div>
+        </div>
+      </section>
+
+      <!-- TACTILE BOTTOM ACTION DOCK -->
+      <nav class="action-dock" aria-label="Acciones de cuidado y menús">
+        <!-- Row 1: 4 Care Actions -->
+        <div class="dock-row dock-row--care">
+          <button type="button" class="dock-btn dock-btn--care" id="btn-primary-care">
+            <canvas class="pixel-icon dock-icon" id="icon-primary-care" data-icon="egg" width="16" height="16" aria-hidden="true"></canvas>
+            <span class="dock-label" id="label-primary-care">Calentar</span>
+          </button>
+          <button type="button" class="dock-btn dock-btn--care" id="btn-bow">
+            <canvas class="pixel-icon dock-icon" data-icon="bow" width="16" height="16" aria-hidden="true"></canvas>
+            <span class="dock-label" id="label-bow">Hablar</span>
+          </button>
+          <button type="button" class="dock-btn dock-btn--care" id="btn-clatter">
+            <canvas class="pixel-icon dock-icon" data-icon="clatter" width="16" height="16" aria-hidden="true"></canvas>
+            <span class="dock-label">Clac-clac</span>
+          </button>
+          <button type="button" class="dock-btn dock-btn--care" id="btn-clean">
+            <canvas class="pixel-icon dock-icon" data-icon="clean" width="16" height="16" aria-hidden="true"></canvas>
+            <span class="dock-label">Limpiar</span>
+          </button>
+        </div>
+
+        <!-- Row 2: 3 World & Mode Actions -->
+        <div class="dock-row dock-row--world">
+          <button type="button" class="dock-btn dock-btn--world" id="btn-sleep">
+            <canvas class="pixel-icon dock-icon" data-icon="sleep" width="16" height="16" aria-hidden="true"></canvas>
+            <span class="dock-label" id="label-sleep">Dormir</span>
+          </button>
+          <button type="button" class="dock-btn dock-btn--world" id="btn-games">
+            <canvas class="pixel-icon dock-icon" data-icon="game" width="16" height="16" aria-hidden="true"></canvas>
+            <span class="dock-label">Juegos</span>
+          </button>
+          <button type="button" class="dock-btn dock-btn--world" id="btn-book">
+            <canvas class="pixel-icon dock-icon" data-icon="book" width="16" height="16" aria-hidden="true"></canvas>
+            <span class="dock-label">Libro</span>
+            <span class="unread-badge hidden" id="book-badge" aria-label="Páginas nuevas">1</span>
+          </button>
+        </div>
+      </nav>
+
+      <!-- MODAL: LIBRO DE CAMPO -->
+      <section class="modal-overlay modal-overlay--book hidden" id="modal-book" role="dialog" aria-modal="true" aria-labelledby="book-title">
+        <div class="modal-panel modal-panel--parchment">
+          <header class="modal-header modal-header--parchment">
+            <div class="modal-title-group">
+              <h2 class="modal-title" id="book-title">Libro de Campo</h2>
+              <span class="book-counter" id="book-counter">1/8 descubiertos</span>
+            </div>
+            <button type="button" class="modal-close modal-close--parchment" data-close-modal="book" aria-label="Cerrar libro">✕</button>
+          </header>
+          <div class="book-progress-wrap">
+            <div class="book-progress-track">
+              <div class="book-progress-fill" id="book-progress-fill" style="width: 12.5%"></div>
+            </div>
+            <p class="book-subtitle">Diario naturalista de <em>Balaeniceps rex</em></p>
+          </div>
+          <div class="modal-scroll book-list" id="book-list"></div>
+        </div>
+      </section>
+
+      <!-- MODAL: MINIJUEGOS -->
+      <section class="modal-overlay hidden" id="modal-games" role="dialog" aria-modal="true" aria-labelledby="games-title">
+        <div class="modal-panel modal-panel--swamp">
+          <header class="modal-header">
+            <div class="modal-title-group">
+              <button type="button" class="modal-back hidden" id="btn-games-back" aria-label="Volver a lista de juegos">←</button>
+              <h2 class="modal-title" id="games-title">Minijuegos</h2>
+            </div>
+            <div class="modal-header-right">
+              <div class="fish-pill fish-pill--sm">
+                <canvas class="pixel-icon" data-icon="fish" width="16" height="16" aria-hidden="true"></canvas>
+                <span id="games-fish-count">10</span>
+              </div>
+              <button type="button" class="modal-close" data-close-modal="games" aria-label="Cerrar minijuegos">✕</button>
+            </div>
+          </header>
+
+          <!-- Selector view -->
+          <div class="modal-scroll games-selector" id="games-selector">
+            <div class="egg-games-banner hidden" id="egg-games-banner">
+              Tu huevo aún está incubando. Puedes pescar peces pulmonados ahora para tener reservas cuando nazca.
+            </div>
+            <div class="games-list" id="games-list"></div>
+          </div>
+
+          <!-- Active minigame mount -->
+          <div class="minigame-mount hidden" id="minigame-mount"></div>
+        </div>
+      </section>
+
+      <!-- MODAL: AJUSTES Y ACCESORIOS -->
+      <section class="modal-overlay hidden" id="modal-settings" role="dialog" aria-modal="true" aria-labelledby="settings-title">
+        <div class="modal-panel modal-panel--swamp">
+          <header class="modal-header">
+            <h2 class="modal-title" id="settings-title">Ajustes y Accesorios</h2>
+            <button type="button" class="modal-close" data-close-modal="settings" aria-label="Cerrar ajustes">✕</button>
+          </header>
+
+          <div class="modal-scroll settings-body">
+            <!-- Hats / Accessories -->
+            <div class="settings-card">
+              <div class="settings-card-head">
+                <h3 class="settings-card-title">Sombreros del Humedal</h3>
+                <span class="settings-fish-tag"><span id="settings-fish-count">10</span> 🐟</span>
+              </div>
+              <p class="settings-card-hint" id="hats-stage-hint">Equipa un sombrero para tu picozapato.</p>
+              <div class="hats-grid" id="hats-grid"></div>
+            </div>
+
+            <!-- Demo Fast Mode -->
+            <div class="settings-card">
+              <div class="settings-row">
+                <div class="settings-row-info">
+                  <h3 class="settings-card-title">Modo Demo Rápido</h3>
+                  <p class="settings-card-hint">Acelera el crecimiento x2.5 para ver eclosión y evoluciones rápido.</p>
+                </div>
+                <button type="button" class="toggle-btn" id="toggle-demo" role="switch" aria-checked="false">
+                  <span class="toggle-knob"></span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Rename Pet -->
+            <div class="settings-card">
+              <h3 class="settings-card-title">Nombre del Picozapato</h3>
+              <form class="rename-form" id="rename-form">
+                <input type="text" id="input-pet-name" class="pixel-input" maxlength="16" placeholder="Ej. Rex" autocomplete="off" />
+                <button type="submit" class="pixel-btn pixel-btn--primary">Guardar</button>
+              </form>
+            </div>
+
+            <!-- Time of day theme -->
+            <div class="settings-card">
+              <h3 class="settings-card-title">Luz del Humedal</h3>
+              <div class="theme-chips" id="theme-chips">
+                <button type="button" class="theme-chip" data-theme="auto">Auto</button>
+                <button type="button" class="theme-chip" data-theme="dawn">Amanecer</button>
+                <button type="button" class="theme-chip" data-theme="day">Día</button>
+                <button type="button" class="theme-chip" data-theme="dusk">Atardecer</button>
+                <button type="button" class="theme-chip" data-theme="night">Noche</button>
+              </div>
+            </div>
+
+            <!-- Sound toggle -->
+            <div class="settings-card">
+              <div class="settings-row">
+                <div class="settings-row-info">
+                  <h3 class="settings-card-title">Sonido Retro 8-bit</h3>
+                  <p class="settings-card-hint">Efectos del humedal y clac-clac del pico.</p>
+                </div>
+                <button type="button" class="toggle-btn" id="toggle-sound" role="switch" aria-checked="true">
+                  <span class="toggle-knob"></span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Safe 2-tap Reset -->
+            <div class="settings-card settings-card--danger">
+              <h3 class="settings-card-title">Partida guardada</h3>
+              <p class="settings-card-hint">Tu progreso se guarda automáticamente en este dispositivo.</p>
+              <button type="button" class="pixel-btn pixel-btn--danger" id="btn-reset-save">Reiniciar partida</button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>
