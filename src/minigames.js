@@ -35,7 +35,7 @@ function ensureStyles() {
       width: 100%;
       max-width: 100%;
       box-sizing: border-box;
-      color: #f4ebd0;
+      color: #f7edd2;
       font-family: ui-monospace, 'Cascadia Mono', 'SFMono-Regular', Menlo, Consolas, monospace;
       user-select: none;
       -webkit-user-select: none;
@@ -48,19 +48,19 @@ function ensureStyles() {
       align-items: center;
       justify-content: space-between;
       gap: 6px;
-      background: #172821;
-      border: 2px solid #355847;
-      box-shadow: inset 0 -2px 0 #0d1713, 0 2px 0 #0b1410;
-      padding: 6px 8px;
+      background: linear-gradient(180deg, #422e21 0%, #2f2118 100%);
+      border: 2px solid #c9934b;
+      box-shadow: inset 0 2px 0 #5b402e, inset 0 -2px 0 #1f140e, 0 2px 0 #1a110c;
+      padding: 4px 6px;
       border-radius: 6px;
-      min-height: 36px;
+      min-height: 44px;
       box-sizing: border-box;
     }
 
     .mg-hud-group {
       display: flex;
       align-items: center;
-      gap: 6px;
+      gap: 5px;
       min-width: 0;
     }
 
@@ -68,26 +68,27 @@ function ensureStyles() {
       display: inline-flex;
       align-items: center;
       gap: 4px;
-      background: #101d18;
-      border: 2px solid #2b483a;
+      background: #241811;
+      border: 2px solid #7c583b;
       border-radius: 4px;
-      padding: 2px 6px;
+      padding: 3px 6px;
       font-size: 12px;
       font-weight: 700;
       line-height: 1.2;
       white-space: nowrap;
-      color: #f4ebd0;
+      color: #f7edd2;
     }
 
     .mg-pill--gold {
-      border-color: #c8963e;
-      color: #ffd875;
+      background: #3b2814;
+      border-color: #e8be78;
+      color: #ffe39b;
     }
 
     .mg-pill--combo {
-      background: #3a2b10;
-      border-color: #f2bd4e;
-      color: #ffe38f;
+      background: #592e1b;
+      border-color: #f4c164;
+      color: #fff0b8;
       transition: transform 0.1s ease;
     }
 
@@ -100,29 +101,32 @@ function ensureStyles() {
     }
 
     .mg-pill--danger {
-      border-color: #d9534f;
-      color: #ff9c97;
+      background: #4e211b;
+      border-color: #e07155;
+      color: #ffbeb0;
     }
 
     .mg-exit-btn {
       appearance: none;
-      border: 2px solid #486b59;
-      background: #22382e;
-      color: #f4ebd0;
+      border: 2px solid #c9934b;
+      background: linear-gradient(180deg, #593d2b 0%, #3e2b1f 100%);
+      color: #f7edd2;
       font-family: inherit;
-      font-size: 13px;
+      font-size: 14px;
       font-weight: 800;
-      width: 32px;
-      height: 32px;
-      min-width: 32px;
-      border-radius: 4px;
+      width: 44px;
+      height: 44px;
+      min-width: 44px;
+      min-height: 44px;
+      border-radius: 5px;
       display: inline-flex;
       align-items: center;
       justify-content: center;
       cursor: pointer;
       padding: 0;
-      box-shadow: 0 2px 0 #0d1713;
+      box-shadow: 0 2px 0 #1f140e, inset 0 1px 0 rgba(255, 236, 200, 0.22);
       touch-action: manipulation;
+      box-sizing: border-box;
     }
 
     .mg-exit-btn:active {
@@ -133,8 +137,8 @@ function ensureStyles() {
     .mg-timer-track {
       width: 100%;
       height: 8px;
-      background: #0e1915;
-      border: 2px solid #2b483a;
+      background: #231710;
+      border: 2px solid #8a623f;
       border-radius: 4px;
       overflow: hidden;
       box-sizing: border-box;
@@ -143,16 +147,16 @@ function ensureStyles() {
     .mg-timer-fill {
       height: 100%;
       width: 100%;
-      background: #5ec489;
+      background: #6ea86b;
       transition: width 0.1s linear, background-color 0.2s ease;
     }
 
     .mg-timer-fill.is-warn {
-      background: #e8b94c;
+      background: #e8b354;
     }
 
     .mg-timer-fill.is-low {
-      background: #e05c4d;
+      background: #d96c4f;
     }
 
     .mg-stage-wrap {
@@ -161,12 +165,12 @@ function ensureStyles() {
       display: flex;
       justify-content: center;
       align-items: center;
-      background: #0f1b16;
-      border: 3px solid #2f4f40;
+      background: #2b1d15;
+      border: 3px solid #c9934b;
       border-radius: 8px;
       padding: 4px;
       box-sizing: border-box;
-      box-shadow: inset 0 0 0 2px #09110e, 0 3px 0 #09110e;
+      box-shadow: inset 0 0 0 2px #523826, 0 3px 0 #1b120c;
       overflow: hidden;
     }
 
@@ -175,19 +179,19 @@ function ensureStyles() {
       image-rendering: pixelated;
       image-rendering: crisp-edges;
       border-radius: 4px;
-      background: #132829;
+      background: #224a4c;
       cursor: pointer;
       touch-action: none;
     }
 
     .mg-canvas--fishing {
-      width: min(100%, 310px, calc(47dvh * 180 / 220));
+      width: min(100%, 310px, calc(45dvh * 180 / 220));
       height: auto;
       aspect-ratio: 180 / 220;
     }
 
     .mg-canvas--rhythm {
-      width: min(100%, 310px, calc(45dvh * 180 / 210));
+      width: min(100%, 310px, calc(44dvh * 180 / 210));
       height: auto;
       aspect-ratio: 180 / 210;
     }
@@ -203,16 +207,16 @@ function ensureStyles() {
       appearance: none;
       width: 100%;
       min-height: 54px;
-      border: 3px solid #f4ebd0;
+      border: 3px solid #f7edd2;
       border-radius: 8px;
-      background: linear-gradient(180deg, #4fa874 0%, #327a52 100%);
+      background: linear-gradient(180deg, #e07b53 0%, #bd5636 100%);
       color: #fffaf0;
       font-family: inherit;
       font-size: 18px;
       font-weight: 900;
       letter-spacing: 1px;
-      text-shadow: 0 2px 0 #173d28;
-      box-shadow: 0 4px 0 #183b28, inset 0 2px 0 rgba(255, 255, 255, 0.25);
+      text-shadow: 0 2px 0 #5b2514;
+      box-shadow: 0 4px 0 #592313, inset 0 2px 0 rgba(255, 244, 214, 0.32);
       cursor: pointer;
       display: flex;
       align-items: center;
@@ -225,23 +229,24 @@ function ensureStyles() {
     .mg-strike-btn:active,
     .mg-strike-btn.is-pressed {
       transform: translateY(3px);
-      box-shadow: 0 1px 0 #183b28;
+      box-shadow: 0 1px 0 #592313;
     }
 
     .mg-strike-btn.is-catch {
-      background: linear-gradient(180deg, #e9b949 0%, #c48822 100%);
-      border-color: #fff2b2;
+      background: linear-gradient(180deg, #f0c05a 0%, #c98c2b 100%);
+      border-color: #fff4c4;
+      text-shadow: 0 2px 0 #5e3b09;
     }
 
     .mg-strike-btn.is-penalty {
-      background: linear-gradient(180deg, #d85a4b 0%, #9f362a 100%);
-      border-color: #ffc5be;
+      background: linear-gradient(180deg, #b84a3d 0%, #7d2c24 100%);
+      border-color: #f7b7a8;
     }
 
     .mg-hint {
       text-align: center;
       font-size: 11px;
-      color: #a4c3b2;
+      color: #d8c3a3;
       line-height: 1.25;
       margin: 0;
     }
@@ -257,7 +262,7 @@ function ensureStyles() {
       appearance: none;
       min-height: 60px;
       border-radius: 8px;
-      border: 3px solid #c9dec9;
+      border: 3px solid #f2dfc0;
       font-family: inherit;
       color: #fffaf0;
       display: flex;
@@ -272,41 +277,41 @@ function ensureStyles() {
     }
 
     .mg-pad--0 {
-      background: linear-gradient(180deg, #439b6d 0%, #276947 100%);
-      border-color: #9ff0c2;
-      box-shadow: 0 4px 0 #153c28;
+      background: linear-gradient(180deg, #6da36e 0%, #48754b 100%);
+      border-color: #cde6c1;
+      box-shadow: 0 4px 0 #254028, inset 0 2px 0 rgba(255, 250, 232, 0.25);
     }
 
     .mg-pad--1 {
-      background: linear-gradient(180deg, #d49e35 0%, #9b6c16 100%);
-      border-color: #ffe49c;
-      box-shadow: 0 4px 0 #523808;
+      background: linear-gradient(180deg, #e5ae49 0%, #b87e22 100%);
+      border-color: #fce5a8;
+      box-shadow: 0 4px 0 #5c3b0a, inset 0 2px 0 rgba(255, 250, 232, 0.3);
     }
 
     .mg-pad--2 {
-      background: linear-gradient(180deg, #3c8fb8 0%, #235f82 100%);
-      border-color: #9de2ff;
-      box-shadow: 0 4px 0 #123347;
+      background: linear-gradient(180deg, #df7857 0%, #b55237 100%);
+      border-color: #ffd1be;
+      box-shadow: 0 4px 0 #592416, inset 0 2px 0 rgba(255, 250, 232, 0.25);
     }
 
     .mg-pad:active,
     .mg-pad.is-pressed {
       transform: translateY(3px);
-      box-shadow: 0 1px 0 #0e1915;
-      filter: brightness(1.18);
+      box-shadow: 0 1px 0 #1f140e;
+      filter: brightness(1.16);
     }
 
     .mg-pad-label {
       font-size: 15px;
       font-weight: 900;
       letter-spacing: 0.5px;
-      text-shadow: 0 2px 0 rgba(0, 0, 0, 0.45);
+      text-shadow: 0 2px 0 rgba(42, 24, 14, 0.55);
     }
 
     .mg-pad-key {
       font-size: 10px;
-      opacity: 0.88;
-      background: rgba(0, 0, 0, 0.28);
+      opacity: 0.92;
+      background: rgba(38, 22, 14, 0.34);
       padding: 1px 5px;
       border-radius: 3px;
     }
@@ -314,7 +319,7 @@ function ensureStyles() {
     .mg-summary {
       position: absolute;
       inset: 0;
-      background: rgba(12, 22, 18, 0.92);
+      background: rgba(31, 20, 14, 0.91);
       display: flex;
       align-items: center;
       justify-content: center;
@@ -332,11 +337,11 @@ function ensureStyles() {
     .mg-summary-card {
       width: 100%;
       max-width: 310px;
-      background: #f4ebd0;
-      color: #2a2118;
-      border: 3px solid #3d6b52;
+      background: #f6ecd4;
+      color: #33251a;
+      border: 3px solid #b87e34;
       border-radius: 8px;
-      box-shadow: 0 5px 0 #0c1712, inset 0 0 0 2px #d8c89e;
+      box-shadow: 0 5px 0 #1b120c, inset 0 0 0 2px #dfcea6;
       padding: 14px 12px;
       box-sizing: border-box;
       display: flex;
@@ -349,16 +354,16 @@ function ensureStyles() {
       margin: 0;
       font-size: 16px;
       font-weight: 900;
-      color: #214432;
+      color: #4b2f1c;
       letter-spacing: 0.3px;
     }
 
     .mg-record-badge {
       display: inline-block;
       margin: 0 auto;
-      background: #e8b94c;
-      color: #2a2118;
-      border: 2px solid #8a5e10;
+      background: #eeb952;
+      color: #33251a;
+      border: 2px solid #8f5c16;
       border-radius: 4px;
       padding: 2px 8px;
       font-size: 11px;
@@ -372,8 +377,8 @@ function ensureStyles() {
     }
 
     .mg-stat-box {
-      background: #e8dbb8;
-      border: 2px solid #baa77c;
+      background: #ebe0c2;
+      border: 2px solid #c6ae82;
       border-radius: 6px;
       padding: 6px 4px;
       display: flex;
@@ -384,14 +389,14 @@ function ensureStyles() {
     .mg-stat-label {
       font-size: 10px;
       font-weight: 700;
-      color: #5c4b37;
+      color: #6d563c;
       text-transform: uppercase;
     }
 
     .mg-stat-value {
       font-size: 16px;
       font-weight: 900;
-      color: #1f3d2d;
+      color: #2f4f38;
     }
 
     .mg-summary-actions {
@@ -416,27 +421,27 @@ function ensureStyles() {
     }
 
     .mg-btn-primary {
-      background: #3d6b52;
+      background: linear-gradient(180deg, #d96c4f 0%, #b55035 100%);
       color: #fffaf0;
-      border: 2px solid #214432;
-      box-shadow: 0 3px 0 #1b3628;
+      border: 2px solid #6b2e1b;
+      box-shadow: 0 3px 0 #592414;
     }
 
     .mg-btn-primary:active {
       transform: translateY(2px);
-      box-shadow: 0 1px 0 #1b3628;
+      box-shadow: 0 1px 0 #592414;
     }
 
     .mg-btn-secondary {
-      background: #dfd0a8;
-      color: #2a2118;
-      border: 2px solid #9e8a60;
-      box-shadow: 0 3px 0 #7b6944;
+      background: #e2d2ab;
+      color: #33251a;
+      border: 2px solid #9e7e4f;
+      box-shadow: 0 3px 0 #6e5534;
     }
 
     .mg-btn-secondary:active {
       transform: translateY(2px);
-      box-shadow: 0 1px 0 #7b6944;
+      box-shadow: 0 1px 0 #6e5534;
     }
   `;
   document.head.appendChild(style);
@@ -475,101 +480,101 @@ function drawFallbackSprite(ctx, key, cx, cy, scale = 1, flipX = false) {
     const isBow = key === 'adult_bow';
     const isClatter = key === 'adult_clatter_1' || key === 'adult_clatter_2';
     const clatterOpen = key === 'adult_clatter_2';
-    // Body (slate blue shoebill)
-    ctx.fillStyle = '#25333d';
+    // Body (warm-outlined slate blue shoebill)
+    ctx.fillStyle = '#2c211b';
     ctx.fillRect(-7 * s, -6 * s, 14 * s, 16 * s);
     ctx.fillStyle = '#688296';
     ctx.fillRect(-6 * s, -5 * s, 12 * s, 14 * s);
-    ctx.fillStyle = '#8aa5b8';
+    ctx.fillStyle = '#8fa9bc';
     ctx.fillRect(-4 * s, -3 * s, 8 * s, 10 * s);
     // Head + crest
     const headY = isBow ? -2 * s : -12 * s;
-    ctx.fillStyle = '#25333d';
+    ctx.fillStyle = '#2c211b';
     ctx.fillRect(-6 * s, headY - 1 * s, 12 * s, 9 * s);
-    ctx.fillStyle = '#7590a4';
+    ctx.fillStyle = '#7b96aa';
     ctx.fillRect(-5 * s, headY, 10 * s, 7 * s);
     // Crest feathers
     ctx.fillStyle = '#536c7e';
     ctx.fillRect(-3 * s, headY - 3 * s, 2 * s, 2 * s);
     ctx.fillRect(0, headY - 4 * s, 2 * s, 3 * s);
     // Amber eyes
-    ctx.fillStyle = '#ffd24a';
+    ctx.fillStyle = '#ffd25a';
     ctx.fillRect(-3 * s, headY + 2 * s, 2 * s, 2 * s);
     ctx.fillRect(2 * s, headY + 2 * s, 2 * s, 2 * s);
-    ctx.fillStyle = '#181818';
+    ctx.fillStyle = '#2a201b';
     ctx.fillRect(-2 * s, headY + 2 * s, 1 * s, 2 * s);
     ctx.fillRect(3 * s, headY + 2 * s, 1 * s, 2 * s);
-    // Iconic clog beak
-    ctx.fillStyle = '#d4b483';
+    // Iconic warm toasted clog beak
+    ctx.fillStyle = '#e8c9a1';
     ctx.fillRect(-4 * s, headY + 5 * s, 9 * s, (clatterOpen ? 6 : 5) * s);
-    ctx.fillStyle = '#9c7c4e';
+    ctx.fillStyle = '#b48759';
     ctx.fillRect(-3 * s, headY + 8 * s, 7 * s, 2 * s);
     if (isClatter && clatterOpen) {
-      ctx.fillStyle = '#472528';
+      ctx.fillStyle = '#69342d';
       ctx.fillRect(-2 * s, headY + 7 * s, 5 * s, 2 * s);
     }
     // Legs
-    ctx.fillStyle = '#3c454a';
+    ctx.fillStyle = '#473c36';
     ctx.fillRect(-4 * s, 10 * s, 2 * s, 5 * s);
     ctx.fillRect(2 * s, 10 * s, 2 * s, 5 * s);
   } else if (key === 'fish_lung' || key === 'fish_golden') {
     const golden = key === 'fish_golden';
-    ctx.fillStyle = golden ? '#80520d' : '#1b3536';
+    ctx.fillStyle = golden ? '#7a4b12' : '#2a221c';
     ctx.fillRect(-9 * s, -4 * s, 17 * s, 8 * s);
-    ctx.fillStyle = golden ? '#ffcf48' : '#588c82';
+    ctx.fillStyle = golden ? '#f7c548' : '#588d82';
     ctx.fillRect(-8 * s, -3 * s, 15 * s, 6 * s);
-    ctx.fillStyle = golden ? '#fff0a6' : '#8ec4b7';
+    ctx.fillStyle = golden ? '#fff1b3' : '#96c9ba';
     ctx.fillRect(-5 * s, -2 * s, 10 * s, 2 * s);
     // Tail
-    ctx.fillStyle = golden ? '#e59f24' : '#3d6963';
+    ctx.fillStyle = golden ? '#d98f24' : '#3e6e65';
     ctx.fillRect(-11 * s, -4 * s, 3 * s, 8 * s);
     // Eye
-    ctx.fillStyle = '#141c1c';
+    ctx.fillStyle = '#2a201b';
     ctx.fillRect(4 * s, -2 * s, 2 * s, 2 * s);
   } else if (key === 'twig') {
-    ctx.fillStyle = '#3b2414';
+    ctx.fillStyle = '#3b2517';
     ctx.fillRect(-10 * s, -2 * s, 20 * s, 4 * s);
-    ctx.fillStyle = '#7c5332';
+    ctx.fillStyle = '#8f603a';
     ctx.fillRect(-9 * s, -1 * s, 18 * s, 2 * s);
     ctx.fillRect(2 * s, -4 * s, 4 * s, 2 * s);
-    ctx.fillStyle = '#5c914b';
+    ctx.fillStyle = '#6ea86b';
     ctx.fillRect(5 * s, -5 * s, 3 * s, 3 * s);
   } else if (key === 'lilypad') {
-    ctx.fillStyle = '#204d34';
+    ctx.fillStyle = '#2f593a';
     ctx.fillRect(-8 * s, -4 * s, 16 * s, 8 * s);
-    ctx.fillStyle = '#3d8258';
+    ctx.fillStyle = '#5a8a62';
     ctx.fillRect(-7 * s, -3 * s, 14 * s, 6 * s);
-    ctx.fillStyle = '#153437';
+    ctx.fillStyle = '#215155';
     ctx.fillRect(3 * s, -1 * s, 5 * s, 2 * s);
   } else if (key === 'firefly') {
-    ctx.fillStyle = 'rgba(255, 224, 102, 0.35)';
+    ctx.fillStyle = 'rgba(255, 214, 112, 0.38)';
     ctx.fillRect(-5 * s, -5 * s, 10 * s, 10 * s);
-    ctx.fillStyle = '#fff59e';
+    ctx.fillStyle = '#ffec9e';
     ctx.fillRect(-3 * s, -3 * s, 6 * s, 6 * s);
-    ctx.fillStyle = '#ffffff';
+    ctx.fillStyle = '#fffdf0';
     ctx.fillRect(-1 * s, -1 * s, 2 * s, 2 * s);
   } else if (key === 'note') {
-    ctx.fillStyle = '#241a2e';
+    ctx.fillStyle = '#33251a';
     ctx.fillRect(-4 * s, -6 * s, 9 * s, 12 * s);
-    ctx.fillStyle = '#ffd86b';
+    ctx.fillStyle = '#ffd56b';
     ctx.fillRect(-3 * s, 1 * s, 5 * s, 4 * s);
     ctx.fillRect(1 * s, -5 * s, 2 * s, 8 * s);
     ctx.fillRect(1 * s, -5 * s, 4 * s, 2 * s);
   } else if (key === 'heart') {
-    ctx.fillStyle = '#f25c66';
+    ctx.fillStyle = '#e46d5b';
     ctx.fillRect(-3 * s, -2 * s, 6 * s, 4 * s);
     ctx.fillRect(-2 * s, -3 * s, 2 * s, 1 * s);
     ctx.fillRect(1 * s, -3 * s, 2 * s, 1 * s);
     ctx.fillRect(-2 * s, 2 * s, 4 * s, 1 * s);
     ctx.fillRect(-1 * s, 3 * s, 2 * s, 1 * s);
   } else if (key === 'sparkle') {
-    ctx.fillStyle = '#fff394';
+    ctx.fillStyle = '#ffe994';
     ctx.fillRect(-1 * s, -4 * s, 2 * s, 8 * s);
     ctx.fillRect(-4 * s, -1 * s, 8 * s, 2 * s);
   } else if (key === 'reed_left' || key === 'reed_right') {
-    ctx.fillStyle = '#234a36';
+    ctx.fillStyle = '#475c3a';
     ctx.fillRect(-2 * s, -14 * s, 3 * s, 28 * s);
-    ctx.fillStyle = '#3b7353';
+    ctx.fillStyle = '#6f8c54';
     ctx.fillRect(-5 * s, -12 * s, 9 * s, 4 * s);
     ctx.fillRect(-4 * s, -15 * s, 7 * s, 3 * s);
   } else if (key === 'hat_crown') {
@@ -974,21 +979,21 @@ function mountFishingGame({ mountEl, store, audio, onReplay, onExit, onCompleteR
         safeAudio(audio, 'playClatter');
       }
 
-      addRipple(target.x, target.y, isGolden ? 34 : 26, isGolden ? '#ffe078' : '#8ef0d8');
+      addRipple(target.x, target.y, isGolden ? 34 : 26, isGolden ? '#ffe078' : '#f2cf88');
       addSplash(
         target.x,
         target.y,
         isGolden ? 16 : 10,
-        isGolden ? ['#ffe270', '#fff7c4', '#7ce8da'] : ['#9df2e6', '#ffffff', '#53b8a6']
+        isGolden ? ['#ffe270', '#fff7d4', '#f2a950'] : ['#f5ddb0', '#fff8e3', '#7ec2b4']
       );
       addFloat(
         isGolden ? `+${earnedPts} ¡DORADO!` : `+${earnedPts}`,
         STRIKE_X,
         STRIKE_Y - 14,
-        isGolden ? '#ffe36e' : '#a8ffcb'
+        isGolden ? '#ffe680' : '#c8f5b0'
       );
       if (state.combo >= 2) {
-        addFloat(`x${state.combo} RACHA`, STRIKE_X, STRIKE_Y - 27, '#ffd25a');
+        addFloat(`x${state.combo} RACHA`, STRIKE_X, STRIKE_Y - 27, '#ffd266');
         comboEl.classList.remove('is-pop');
         void comboEl.offsetWidth;
         comboEl.classList.add('is-pop');
@@ -1003,17 +1008,17 @@ function mountFishingGame({ mountEl, store, audio, onReplay, onExit, onCompleteR
       state.shakeTimer = 0.28;
 
       safeAudio(audio, 'playMiss');
-      addRipple(target.x, target.y, 28, '#c78c56');
-      addSplash(target.x, target.y, 12, ['#9e6d43', '#6b4728', '#80b5a8']);
-      addFloat('-5 ¡RAMA!', STRIKE_X, STRIKE_Y - 14, '#ff8f85');
+      addRipple(target.x, target.y, 28, '#d9845b');
+      addSplash(target.x, target.y, 12, ['#b37544', '#7a4d2b', '#e6c594']);
+      addFloat('-5 ¡RAMA!', STRIKE_X, STRIKE_Y - 14, '#ffa38f');
       flashButton('is-penalty');
     } else {
       state.combo = 0;
       state.lungeResult = 'miss';
       safeAudio(audio, 'playMiss');
-      addRipple(STRIKE_X, STRIKE_Y, 22, '#6cbcb8');
-      addSplash(STRIKE_X, STRIKE_Y, 7, ['#8bd8d2', '#d7f7f2']);
-      addFloat('¡Agua!', STRIKE_X, STRIKE_Y - 10, '#a7d6d2');
+      addRipple(STRIKE_X, STRIKE_Y, 22, '#e3ba78');
+      addSplash(STRIKE_X, STRIKE_Y, 7, ['#f0d6a8', '#a6d6c9']);
+      addFloat('¡Agua!', STRIKE_X, STRIKE_Y - 10, '#f2dfc0');
       flashButton(null);
     }
 
@@ -1146,42 +1151,61 @@ function mountFishingGame({ mountEl, store, audio, onReplay, onExit, onCompleteR
       );
     }
 
-    // 1. Swamp sky bands
-    ctx.fillStyle = '#254a4a';
-    ctx.fillRect(0, 0, W, 24);
-    ctx.fillStyle = '#31615c';
-    ctx.fillRect(0, 24, W, 22);
-    ctx.fillStyle = '#43786b';
-    ctx.fillRect(0, 46, W, 18);
+    // 1. Golden-hour swamp sky bands (Hora Dorada)
+    ctx.fillStyle = '#cf7d59';
+    ctx.fillRect(0, 0, W, 18);
+    ctx.fillStyle = '#e3a268';
+    ctx.fillRect(0, 18, W, 22);
+    ctx.fillStyle = '#f2c885';
+    ctx.fillRect(0, 40, W, 22);
 
-    // Distant treeline silhouette
-    ctx.fillStyle = '#21453a';
+    // Warm setting sun glow behind distant marsh treeline
+    ctx.fillStyle = 'rgba(255, 240, 194, 0.35)';
+    ctx.fillRect(130, 12, 26, 26);
+    ctx.fillStyle = '#ffe9a8';
+    ctx.fillRect(135, 17, 16, 16);
+    ctx.fillStyle = '#fff7d6';
+    ctx.fillRect(138, 20, 10, 10);
+
+    // Distant warm misty treeline silhouette
+    ctx.fillStyle = '#5c4f3e';
     for (let x = 0; x < W; x += 12) {
       const h = 8 + ((x * 7) % 10);
       ctx.fillRect(x, 60 - h, 10, h);
     }
 
-    // 2. Marsh bank & water depth bands
-    ctx.fillStyle = '#2b5239';
-    ctx.fillRect(0, 60, W, 12);
-    ctx.fillStyle = '#3f6e49';
-    ctx.fillRect(46, 58, 88, 12);
-    ctx.fillStyle = '#538a59';
-    ctx.fillRect(54, 58, 72, 4);
+    // 2. Sunlit mossy marsh bank & warm teal water depth bands
+    ctx.fillStyle = '#476645';
+    ctx.fillRect(0, 59, W, 13);
+    ctx.fillStyle = '#5f8a57';
+    ctx.fillRect(46, 57, 88, 12);
+    ctx.fillStyle = '#89b372';
+    ctx.fillRect(54, 57, 72, 4);
+    ctx.fillStyle = '#5c412c';
+    ctx.fillRect(46, 68, 88, 4);
 
-    // Water layers
-    ctx.fillStyle = '#183d40';
+    // Warm teal water layers
+    ctx.fillStyle = '#2b6162';
     ctx.fillRect(0, 72, W, 30);
-    ctx.fillStyle = '#143438';
+    ctx.fillStyle = '#225054';
     ctx.fillRect(0, 102, W, 62);
-    ctx.fillStyle = '#10292e';
+    ctx.fillStyle = '#1b4046';
     ctx.fillRect(0, 164, W, H - 164);
 
-    // Water shimmer pixels
-    ctx.fillStyle = '#27595c';
-    for (const sh of state.shimmers) {
+    // Honey-gold & warm teal water shimmer ripples
+    for (let i = 0; i < state.shimmers.length; i++) {
+      const sh = state.shimmers[i];
       const ox = Math.round(Math.sin(state.elapsed * 1.8 + sh.phase) * 4);
+      ctx.fillStyle = i % 3 === 0 ? '#d9aa68' : '#3d7c78';
       ctx.fillRect(Math.round(sh.x + ox), sh.y, sh.len, 2);
+    }
+
+    // Floating warm golden pollen motes drifting peacefully
+    ctx.fillStyle = '#fff0b8';
+    for (let i = 0; i < 6; i++) {
+      const mx = (18 + i * 31 + Math.round(state.elapsed * (6 + (i % 3) * 2))) % W;
+      const my = 16 + ((i * 23) % 44) + Math.round(Math.sin(state.elapsed * 2 + i) * 3);
+      ctx.fillRect(mx, my, 2, 2);
     }
 
     // Decorative lilypads on sides
@@ -1190,7 +1214,7 @@ function mountFishingGame({ mountEl, store, audio, onReplay, onExit, onCompleteR
     renderSpriteCentered(ctx, 'lilypad', 22, 92 + bob1, 2, false);
     renderSpriteCentered(ctx, 'lilypad', 158, 190 + bob2, 2, true);
 
-    // 3. Glowing Strike Zone ellipse
+    // 3. Warm Glowing Strike Zone ellipse
     const fishInZone = state.entities.some(
       (e) =>
         e.type !== 'twig' &&
@@ -1206,22 +1230,22 @@ function mountFishingGame({ mountEl, store, audio, onReplay, onExit, onCompleteR
 
     const pulse = 0.5 + 0.5 * Math.sin(state.elapsed * 6);
     ctx.fillStyle = goldenInZone
-      ? 'rgba(255, 222, 89, 0.22)'
+      ? 'rgba(255, 224, 102, 0.28)'
       : fishInZone
-        ? 'rgba(110, 238, 178, 0.20)'
-        : 'rgba(115, 210, 200, 0.08)';
+        ? 'rgba(154, 232, 146, 0.24)'
+        : 'rgba(232, 190, 120, 0.12)';
     ctx.beginPath();
     ctx.ellipse(STRIKE_X, STRIKE_Y, STRIKE_RX, STRIKE_RY, 0, 0, Math.PI * 2);
     ctx.fill();
 
     // Crisp pixelated dashed ring
     const ringColor = goldenInZone
-      ? '#ffe36e'
+      ? '#ffe680'
       : fishInZone
-        ? '#7ff5b8'
+        ? '#b4f29e'
         : pulse > 0.5
-          ? '#4ea89d'
-          : '#387e79';
+          ? '#e8be78'
+          : '#b5884a';
     ctx.fillStyle = ringColor;
     const dots = 24;
     for (let i = 0; i < dots; i++) {
@@ -1233,7 +1257,7 @@ function mountFishingGame({ mountEl, store, audio, onReplay, onExit, onCompleteR
     }
 
     // Center crosshair dot
-    ctx.fillStyle = fishInZone ? '#ffffff' : '#58a8a0';
+    ctx.fillStyle = fishInZone ? '#fff8d6' : '#e8be78';
     ctx.fillRect(STRIKE_X - 1, STRIKE_Y - 1, 2, 2);
 
     // 4. Water ripples
@@ -1253,11 +1277,11 @@ function mountFishingGame({ mountEl, store, audio, onReplay, onExit, onCompleteR
     for (const ent of state.entities) {
       const flipX = ent.vx < 0;
       const scale = 2;
-      // Subtle underwater shadow
-      ctx.fillStyle = 'rgba(5, 16, 18, 0.38)';
+      // Subtle warm underwater shadow
+      ctx.fillStyle = 'rgba(24, 22, 18, 0.34)';
       ctx.fillRect(Math.round(ent.x - 13), Math.round(ent.y + 7), 26, 4);
-      // Wake pixel
-      ctx.fillStyle = 'rgba(170, 235, 228, 0.45)';
+      // Warm honey-cream wake pixel
+      ctx.fillStyle = 'rgba(245, 218, 162, 0.52)';
       const wakeX = Math.round(ent.x - Math.sign(ent.vx) * 18);
       ctx.fillRect(wakeX, Math.round(ent.y), 3, 2);
 
@@ -1328,18 +1352,18 @@ function mountFishingGame({ mountEl, store, audio, onReplay, onExit, onCompleteR
       const alpha = Math.min(1, fl.life / (fl.maxLife * 0.45));
       ctx.save();
       ctx.globalAlpha = alpha;
-      ctx.fillStyle = '#0c1816';
+      ctx.fillStyle = '#2b1d15';
       ctx.fillText(fl.text, Math.round(fl.x) + 1, Math.round(fl.y) + 1);
       ctx.fillStyle = fl.color;
       ctx.fillText(fl.text, Math.round(fl.x), Math.round(fl.y));
       ctx.restore();
     }
 
-    // 10. Subtle "INMÓVIL" statue badge at bottom edge
+    // 10. Subtle warm penalty banner at bottom edge
     if (state.stunTimer > 0) {
-      ctx.fillStyle = 'rgba(180, 56, 44, 0.85)';
+      ctx.fillStyle = 'rgba(181, 78, 53, 0.9)';
       ctx.fillRect(46, H - 18, 88, 13);
-      ctx.fillStyle = '#fff3e8';
+      ctx.fillStyle = '#fff5e4';
       ctx.font = 'bold 8px monospace';
       ctx.fillText('¡TE DISTRAJISTE!', W / 2, H - 9);
     }
@@ -1503,7 +1527,7 @@ function mountRhythmGame({ mountEl, store, audio, onReplay, onExit, onCompleteRe
   const W = 180;
   const H = 210;
   const LANE_XS = [38, 90, 142];
-  const LANE_COLORS = ['#5ee09a', '#ffd25a', '#6ad8ff'];
+  const LANE_COLORS = ['#7dd485', '#ffd266', '#f28d6b'];
   const LANE_NAMES = ['IZQ', 'CEN', 'DER'];
   const LANE_KEYS = ['A / 1', 'S / 2', 'D / 3'];
   const SPAWN_Y = 66;
@@ -1708,7 +1732,7 @@ function mountRhythmGame({ mountEl, store, audio, onReplay, onExit, onCompleteRe
         isPerfect ? '¡PERFECTO!' : '¡BIEN!',
         lx,
         HIT_Y - 14,
-        isPerfect ? '#ffe36e' : '#8ef5be'
+        isPerfect ? '#ffe680' : '#bceea8'
       );
 
       if (state.combo >= 2) {
@@ -1841,24 +1865,32 @@ function mountRhythmGame({ mountEl, store, audio, onReplay, onExit, onCompleteRe
       ctx.translate(Math.round((Math.random() - 0.5) * 3), 0);
     }
 
-    // 1. Twilight swamp sky stage (0..66)
-    ctx.fillStyle = '#14232d';
-    ctx.fillRect(0, 0, W, 32);
-    ctx.fillStyle = '#1b313a';
-    ctx.fillRect(0, 32, W, 34);
+    // 1. Cozy dusk / golden-twilight swamp sky stage (0..66)
+    ctx.fillStyle = '#33283d';
+    ctx.fillRect(0, 0, W, 24);
+    ctx.fillStyle = '#573b44';
+    ctx.fillRect(0, 24, W, 22);
+    ctx.fillStyle = '#875747';
+    ctx.fillRect(0, 46, W, 20);
 
-    // Twinkling stars
+    // Twinkling warm butter-gold stars
     for (const st of state.stars) {
       const bright = Math.sin(state.elapsed * 3.5 + st.phase) > 0.2;
-      ctx.fillStyle = bright ? '#fff4bd' : '#537380';
+      ctx.fillStyle = bright ? '#fff2bd' : '#a8877c';
       ctx.fillRect(st.x, st.y, bright ? 2 : 1, bright ? 2 : 1);
     }
 
-    // Crescent moon
-    ctx.fillStyle = '#ffe99c';
+    // Warm creamy crescent moon
+    ctx.fillStyle = '#ffefc2';
     ctx.fillRect(148, 10, 10, 10);
-    ctx.fillStyle = '#14232d';
+    ctx.fillStyle = '#33283d';
     ctx.fillRect(152, 9, 8, 8);
+
+    // Cozy warm lantern glow at horizon corners
+    const glowPulse = 0.22 + 0.08 * Math.sin(state.elapsed * 4);
+    ctx.fillStyle = `rgba(255, 198, 102, ${glowPulse.toFixed(2)})`;
+    ctx.fillRect(24, 46, 18, 18);
+    ctx.fillRect(W - 42, 46, 18, 18);
 
     // Side reeds
     const sway = Math.round(Math.sin(state.elapsed * (Math.PI / beat)) * 1.5);
@@ -1894,10 +1926,12 @@ function mountRhythmGame({ mountEl, store, audio, onReplay, onExit, onCompleteRe
       renderSpriteCentered(ctx, activeHatKey, birdX - 9, birdY - 22, 1, false);
     }
 
-    // 3. Stage divider + 3 vertical reed lanes (66..210)
-    ctx.fillStyle = '#2c4d3e';
-    ctx.fillRect(0, SPAWN_Y - 2, W, 4);
-    ctx.fillStyle = '#10211d';
+    // 3. Carved wood/brass divider + 3 warm bamboo reed lanes (66..210)
+    ctx.fillStyle = '#c9934b';
+    ctx.fillRect(0, SPAWN_Y - 2, W, 2);
+    ctx.fillStyle = '#6e492c';
+    ctx.fillRect(0, SPAWN_Y, W, 2);
+    ctx.fillStyle = '#241913';
     ctx.fillRect(0, SPAWN_Y + 2, W, H - SPAWN_Y - 2);
 
     // Lane rails & flash beams
@@ -1906,13 +1940,13 @@ function mountRhythmGame({ mountEl, store, audio, onReplay, onExit, onCompleteRe
       const laneLeft = lx - 22;
       const laneW = 44;
 
-      // Subtle lane background
-      ctx.fillStyle = i === 1 ? '#152b25' : '#122520';
+      // Warm wood lane background
+      ctx.fillStyle = i === 1 ? '#33231a' : '#2a1d15';
       ctx.fillRect(laneLeft, SPAWN_Y + 2, laneW, H - SPAWN_Y - 2);
 
       // Pressed lane glow beam
       if (state.laneFlash[i] > 0) {
-        const a = (state.laneFlash[i] / 0.18) * 0.25;
+        const a = (state.laneFlash[i] / 0.18) * 0.28;
         ctx.save();
         ctx.globalAlpha = a;
         ctx.fillStyle = LANE_COLORS[i];
@@ -1920,20 +1954,20 @@ function mountRhythmGame({ mountEl, store, audio, onReplay, onExit, onCompleteRe
         ctx.restore();
       }
 
-      // Vertical reed stalk guide lines
-      ctx.fillStyle = '#234438';
+      // Vertical bamboo-wood guide lines
+      ctx.fillStyle = '#7a593a';
       ctx.fillRect(laneLeft, SPAWN_Y + 2, 2, H - SPAWN_Y - 2);
       ctx.fillRect(laneLeft + laneW - 2, SPAWN_Y + 2, 2, H - SPAWN_Y - 2);
 
-      // Center reed node ticks pulsing softly
-      ctx.fillStyle = '#1d3a30';
+      // Center bamboo stalk line
+      ctx.fillStyle = '#473222';
       ctx.fillRect(lx - 1, SPAWN_Y + 4, 2, HIT_Y - SPAWN_Y - 8);
     }
 
-    // Beat measure horizontal bars scrolling down
+    // Warm honey beat measure bars scrolling down
     const firstBeatIdx = Math.max(0, Math.floor((state.elapsed - 0.3) / beat));
     const lastBeatIdx = Math.ceil((state.elapsed + TRAVEL_TIME) / beat);
-    ctx.fillStyle = 'rgba(130, 195, 165, 0.14)';
+    ctx.fillStyle = 'rgba(242, 206, 136, 0.18)';
     for (let b = firstBeatIdx; b <= lastBeatIdx; b++) {
       const tHit = b * beat;
       const progress = 1 - (tHit - state.elapsed) / TRAVEL_TIME;
@@ -1943,9 +1977,11 @@ function mountRhythmGame({ mountEl, store, audio, onReplay, onExit, onCompleteRe
       }
     }
 
-    // 4. Hit line bar & lane receptors
-    ctx.fillStyle = '#3d705c';
-    ctx.fillRect(12, HIT_Y - 1, W - 24, 3);
+    // 4. Warm golden-amber hit line bar & lane receptors
+    ctx.fillStyle = '#c9934b';
+    ctx.fillRect(12, HIT_Y - 2, W - 24, 4);
+    ctx.fillStyle = '#ffe5a8';
+    ctx.fillRect(14, HIT_Y - 1, W - 28, 1);
 
     for (let i = 0; i < 3; i++) {
       const lx = LANE_XS[i];
@@ -1953,7 +1989,7 @@ function mountRhythmGame({ mountEl, store, audio, onReplay, onExit, onCompleteRe
       const pressed = state.laneFlash[i] > 0;
       const r = activeHit ? 14 : pressed ? 13 : 11;
 
-      ctx.fillStyle = activeHit ? LANE_COLORS[i] : '#17322a';
+      ctx.fillStyle = activeHit ? LANE_COLORS[i] : '#3a271c';
       ctx.beginPath();
       ctx.arc(lx, HIT_Y, r, 0, Math.PI * 2);
       ctx.fill();
@@ -1965,7 +2001,7 @@ function mountRhythmGame({ mountEl, store, audio, onReplay, onExit, onCompleteRe
       ctx.stroke();
 
       // Lane short tag beneath hit circle
-      ctx.fillStyle = '#9ac7b3';
+      ctx.fillStyle = '#f0dec0';
       ctx.font = 'bold 8px monospace';
       ctx.textAlign = 'center';
       ctx.fillText(LANE_NAMES[i], lx, HIT_Y + 22);
@@ -2008,7 +2044,7 @@ function mountRhythmGame({ mountEl, store, audio, onReplay, onExit, onCompleteRe
       const alpha = Math.min(1, fl.life / (fl.maxLife * 0.45));
       ctx.save();
       ctx.globalAlpha = alpha;
-      ctx.fillStyle = '#091411';
+      ctx.fillStyle = '#241811';
       ctx.fillText(fl.text, Math.round(fl.x) + 1, Math.round(fl.y) + 1);
       ctx.fillStyle = fl.color;
       ctx.fillText(fl.text, Math.round(fl.x), Math.round(fl.y));

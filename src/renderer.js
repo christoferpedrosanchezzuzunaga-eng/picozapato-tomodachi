@@ -70,7 +70,7 @@ const ACCENT_MAP = {
   Ü: 'U',
 };
 
-function drawPixelText(ctx, text, centerX, y, color = '#fff7d6', outline = '#12191f') {
+function drawPixelText(ctx, text, centerX, y, color = '#fff7d6', outline = '#231a15') {
   const upper = String(text || '').toUpperCase();
   const charW = 6;
   const totalW = upper.length * charW - 1;
@@ -123,92 +123,104 @@ function drawPixelText(ctx, text, centerX, y, color = '#fff7d6', outline = '#121
 
 const TIME_PALETTES = {
   dawn: {
-    sky: ['#4a4c7a', '#8c6988', '#d98f7c', '#f5c78e'],
-    cloud: '#fae0c8',
-    cloudShadow: '#cfa29d',
+    sky: ['#685478', '#b5727b', '#e89d76', '#fce0a8'],
+    cloud: '#fff0d9',
+    cloudShadow: '#d99c92',
     celestial: 'sun',
-    celestialX: 132,
-    celestialY: 74,
-    celestialColor: '#ffe8a3',
-    celestialHalo: 'rgba(255, 212, 138, 0.28)',
-    stars: 0.35,
-    fireflies: 0.25,
-    farTree: '#4d5d66',
-    nearTree: '#2d4745',
-    waterTop: '#56787e',
-    waterMid: '#3a6069',
-    waterDeep: '#26444d',
-    shimmer: '#f2c794',
-    islandTop: '#4e8253',
-    islandMid: '#33613e',
-    islandEdge: '#5c4632',
-    foam: '#a8c2b9',
+    celestialX: 130,
+    celestialY: 72,
+    celestialColor: '#ffeeb0',
+    celestialHalo: 'rgba(255, 220, 148, 0.34)',
+    stars: 0.25,
+    fireflies: 0.2,
+    pollen: 0.5,
+    insects: 0.55,
+    lanternGlow: 0,
+    farTree: '#5c696e',
+    nearTree: '#38524a',
+    waterTop: '#66878a',
+    waterMid: '#4a6e75',
+    waterDeep: '#33535c',
+    shimmer: '#f7c59e',
+    islandTop: '#68995d',
+    islandMid: '#467547',
+    islandEdge: '#6e4d32',
+    foam: '#edd0c4',
   },
   day: {
-    sky: ['#4e95c4', '#74b8d9', '#a6d8de', '#d2edd9'],
-    cloud: '#f7fcf7',
-    cloudShadow: '#bfd9d6',
+    sky: ['#5ca4cf', '#88c5de', '#bce2db', '#e8f0cc'],
+    cloud: '#fdf7e8',
+    cloudShadow: '#d4decb',
     celestial: 'sun',
-    celestialX: 142,
+    celestialX: 140,
     celestialY: 28,
-    celestialColor: '#fff099',
-    celestialHalo: 'rgba(255, 240, 153, 0.25)',
+    celestialColor: '#fff2a6',
+    celestialHalo: 'rgba(255, 236, 150, 0.32)',
     stars: 0,
     fireflies: 0,
-    farTree: '#5d8f7e',
-    nearTree: '#336650',
-    waterTop: '#4c999c',
-    waterMid: '#337a80',
-    waterDeep: '#215861',
-    shimmer: '#b2e8e4',
-    islandTop: '#5b9956',
-    islandMid: '#3a7343',
-    islandEdge: '#664d36',
-    foam: '#c7ede8',
+    pollen: 1,
+    insects: 1,
+    lanternGlow: 0,
+    farTree: '#689980',
+    nearTree: '#3f7354',
+    waterTop: '#4d9991',
+    waterMid: '#387d7c',
+    waterDeep: '#285f63',
+    shimmer: '#fae396',
+    islandTop: '#6ea65b',
+    islandMid: '#477d48',
+    islandEdge: '#785436',
+    foam: '#daf0de',
   },
   dusk: {
-    sky: ['#2b2a54', '#693d6b', '#b85c60', '#eb9c5e'],
-    cloud: '#f2b885',
-    cloudShadow: '#8c4b62',
+    sky: ['#493554', '#9c4c59', '#db7a52', '#f7c16f'],
+    cloud: '#fcdb9c',
+    cloudShadow: '#b56560',
     celestial: 'sun',
     celestialX: 44,
-    celestialY: 78,
-    celestialColor: '#ffd275',
-    celestialHalo: 'rgba(245, 166, 98, 0.3)',
-    stars: 0.5,
+    celestialY: 76,
+    celestialColor: '#ffd87d',
+    celestialHalo: 'rgba(255, 184, 102, 0.36)',
+    stars: 0.35,
     fireflies: 0.85,
-    farTree: '#3b374d',
-    nearTree: '#212f38',
-    waterTop: '#544663',
-    waterMid: '#363b54',
-    waterDeep: '#1f283d',
-    shimmer: '#f0a66e',
-    islandTop: '#3e6346',
-    islandMid: '#264533',
-    islandEdge: '#473329',
-    foam: '#a88f96',
+    pollen: 0.4,
+    insects: 0,
+    lanternGlow: 0.6,
+    farTree: '#523c4e',
+    nearTree: '#33353e',
+    waterTop: '#73555f',
+    waterMid: '#4e495e',
+    waterDeep: '#30354a',
+    shimmer: '#ffd078',
+    islandTop: '#567848',
+    islandMid: '#385738',
+    islandEdge: '#5c3d2b',
+    foam: '#e0b396',
   },
   night: {
-    sky: ['#0c1226', '#141e3b', '#1d2d52', '#284163'],
-    cloud: '#374c6e',
-    cloudShadow: '#20304a',
+    sky: ['#1e2445', '#2b3461', '#3b4878', '#52618a'],
+    cloud: '#4d5c82',
+    cloudShadow: '#313d61',
     celestial: 'moon',
     celestialX: 142,
-    celestialY: 30,
-    celestialColor: '#f2f5d8',
-    celestialHalo: 'rgba(214, 232, 255, 0.2)',
+    celestialY: 28,
+    celestialColor: '#fff4cf',
+    celestialHalo: 'rgba(255, 240, 196, 0.26)',
     stars: 1,
     fireflies: 1,
-    farTree: '#1a2d3d',
-    nearTree: '#11222b',
-    waterTop: '#1f3e52',
-    waterMid: '#152e40',
-    waterDeep: '#0d1e2b',
-    shimmer: '#9cc8db',
-    islandTop: '#29523b',
-    islandMid: '#1a3829',
-    islandEdge: '#30241d',
-    foam: '#648fa3',
+    pollen: 0,
+    insects: 0,
+    lanternGlow: 1,
+    farTree: '#283a52',
+    nearTree: '#1c303d',
+    waterTop: '#2d4d63',
+    waterMid: '#213c52',
+    waterDeep: '#182d40',
+    shimmer: '#e8dcb5',
+    islandTop: '#3a6647',
+    islandMid: '#274a37',
+    islandEdge: '#453124',
+    foam: '#8aaabf',
   },
 };
 
@@ -315,13 +327,27 @@ export function createSwampRenderer(canvas, store, audio, callbacks = {}) {
     { x: 152, y: 16, w: 22, speed: 2.8 },
   ];
 
-  const fireflies = Array.from({ length: 9 }, (_, i) => ({
-    x: 16 + ((i * 23) % 148),
-    y: 84 + ((i * 19) % 86),
-    phase: i * 0.9,
+  const fireflies = Array.from({ length: 11 }, (_, i) => ({
+    x: 14 + ((i * 21) % 152),
+    y: 78 + ((i * 17) % 92),
+    phase: i * 0.85,
     speedX: (i % 2 === 0 ? 1 : -1) * (4 + (i % 3) * 2),
     ampY: 5 + (i % 4) * 2,
   }));
+
+  const pollenMotes = Array.from({ length: 12 }, (_, i) => ({
+    x: (i * 19 + 7) % WIDTH,
+    y: 36 + ((i * 23) % 132),
+    speedX: 3.5 + (i % 4) * 1.4,
+    speedY: -2.2 - (i % 3) * 1.1,
+    phase: i * 0.7,
+    big: i % 3 === 0,
+  }));
+
+  const insects = [
+    { kind: 'dragonfly', cx: 52, cy: 76, rx: 32, ry: 11, speed: 0.65, phase: 0.4 },
+    { kind: 'butterfly', cx: 136, cy: 86, rx: 24, ry: 12, speed: 0.52, phase: 2.6 },
+  ];
 
   // Interactive & animation state
   let facingLeft = false;
@@ -754,6 +780,18 @@ export function createSwampRenderer(canvas, store, audio, callbacks = {}) {
       }
     }
 
+    // Drift golden pollen motes
+    for (let i = 0; i < pollenMotes.length; i++) {
+      const m = pollenMotes[i];
+      m.x += m.speedX * dt;
+      m.y += m.speedY * dt;
+      if (m.x > WIDTH + 4) m.x = -4;
+      if (m.y < 24) {
+        m.y = 172;
+        m.x = (m.x + 37) % WIDTH;
+      }
+    }
+
     // Occasional idle turn when awake and not acting
     if (state.stage >= 1 && !state.sleeping && !actionAnim && elapsed >= nextTurnAt) {
       facingLeft = Math.random() < 0.35;
@@ -967,57 +1005,109 @@ export function createSwampRenderer(canvas, store, audio, callbacks = {}) {
     }
     ctx.globalAlpha = 1;
 
-    // Ambient horizontal water ripples
-    ctx.fillStyle = pal.foam;
-    for (let i = 0; i < 8; i++) {
-      const ry = 120 + i * 11;
-      const rx = Math.round(((i * 37 + elapsed * (5 + (i % 3) * 2)) % (WIDTH + 20)) - 14);
-      const rw = 8 + (i % 3) * 5;
-      ctx.globalAlpha = 0.28;
+    // Ambient horizontal water ripples (longer & brighter during golden-hour dusk/dawn)
+    const isGoldenHour = pal.lanternGlow > 0 && pal.lanternGlow < 1;
+    ctx.fillStyle = isGoldenHour ? pal.shimmer : pal.foam;
+    for (let i = 0; i < 9; i++) {
+      const ry = 119 + i * 10;
+      const rx = Math.round(((i * 37 + elapsed * (5 + (i % 3) * 2)) % (WIDTH + 28)) - 18);
+      const rw = (isGoldenHour ? 14 : 9) + (i % 3) * 6;
+      ctx.globalAlpha = isGoldenHour ? 0.36 : 0.28;
       ctx.fillRect(rx, ry, rw, 1);
     }
     ctx.globalAlpha = 1;
 
-    // Floating background lily pads
+    // Floating background lily pads (with delicate pink/cream lotus blossoms)
     const padBob1 = Math.round(Math.sin(elapsed * 1.6) * 1);
     const padBob2 = Math.round(Math.sin(elapsed * 1.4 + 2.1) * 1);
-    drawSprite(ctx, 'lilypad', 14, 132 + padBob1, 1, false);
-    drawSprite(ctx, 'lilypad', 144, 138 + padBob2, 1, true);
-    drawSprite(ctx, 'lilypad', 12, 184 + padBob2, 1, false);
+    drawSprite(ctx, 'lilypad', 14, 130 + padBob1, 1, false);
+    drawSprite(ctx, 'lilypad', 144, 136 + padBob2, 1, true);
+    drawSprite(ctx, 'lilypad', 12, 182 + padBob2, 1, false);
 
     // Mossy Wetland Island centered at (90, 166)
-    // Gentle shoreline foam ripple
+    // Soft animated concentric shoreline water ripples around the island/nest
+    const rPhase1 = (elapsed * 0.45) % 1;
+    const rPhase2 = (elapsed * 0.45 + 0.5) % 1;
+    ctx.save();
+    ctx.strokeStyle = pal.foam;
+    ctx.lineWidth = 1;
+    for (const rp of [rPhase1, rPhase2]) {
+      ctx.globalAlpha = Math.sin(rp * Math.PI) * 0.34;
+      ctx.beginPath();
+      ctx.ellipse(90, 170, 56 + rp * 11, 16 + rp * 5, 0, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    ctx.restore();
+
     const rippleExpand = Math.round(Math.sin(elapsed * 2.1) * 1);
-    ctx.globalAlpha = 0.35;
-    drawPixelEllipse(ctx, 90, 169, 61 + rippleExpand, 18, pal.foam);
+    ctx.globalAlpha = 0.32;
+    drawPixelEllipse(ctx, 90, 169, 60 + rippleExpand, 18, pal.foam);
     ctx.globalAlpha = 1;
 
-    // Mud rim / bank
+    // Warm mud bank & layered sunlit moss turf
     drawPixelEllipse(ctx, 90, 168, 56, 16, pal.islandEdge);
-    // Lush mossy turf
     drawPixelEllipse(ctx, 90, 165, 53, 14, pal.islandMid);
     drawPixelEllipse(ctx, 90, 163, 46, 11, pal.islandTop);
 
-    // Crisp grass tufts & tiny marsh wildflowers on the island
+    // Cozy moss tufts around the island edge
     ctx.fillStyle = PALETTE.marshBright;
     const tufts = [
-      [48, 161],
-      [62, 169],
-      [118, 167],
-      [130, 160],
-      [76, 173],
+      [44, 162],
+      [58, 170],
+      [74, 174],
       [104, 173],
+      [120, 168],
+      [132, 161],
+      [48, 156],
+      [126, 155],
     ];
     for (let i = 0; i < tufts.length; i++) {
       const [tx, ty] = tufts[i];
       ctx.fillRect(tx, ty, 1, 2);
       ctx.fillRect(tx + 2, ty - 1, 1, 3);
     }
-    // Tiny marsh flower dots
-    ctx.fillStyle = PALETTE.lotusLight;
-    ctx.fillRect(54, 165, 2, 2);
-    ctx.fillStyle = PALETTE.amberBright;
-    ctx.fillRect(124, 163, 2, 2);
+    // Tiny meadow flowers (cream daisies, peach-pink blossoms, golden buttercups)
+    const flowers = [
+      [52, 165, PALETTE.lotusLight],
+      [64, 172, PALETTE.white],
+      [115, 171, PALETTE.amberBright],
+      [125, 163, PALETTE.lotusLight],
+      [42, 166, PALETTE.amberBright],
+      [108, 175, PALETTE.white],
+    ];
+    for (let i = 0; i < flowers.length; i++) {
+      const [fx, fy, col] = flowers[i];
+      ctx.fillStyle = PALETTE.marshDark;
+      ctx.fillRect(fx, fy + 2, 1, 1);
+      ctx.fillStyle = col;
+      ctx.fillRect(fx, fy, 2, 2);
+    }
+
+    // Cozy marsh lantern nestled beside the island/nest (warm glowing rings at dusk & night)
+    if (pal.lanternGlow > 0) {
+      const lx = 132;
+      const ly = 148;
+      const pulse = 0.88 + 0.12 * Math.sin(elapsed * 4.2);
+      const g = pal.lanternGlow * pulse;
+      const gx = lx + 6;
+      const gy = ly + 6;
+      ctx.save();
+      // Concentric warm amber pixel glow rings
+      ctx.globalAlpha = 0.14 * g;
+      drawPixelEllipse(ctx, gx, gy, 28, 22, '#ff9d3b');
+      ctx.globalAlpha = 0.2 * g;
+      drawPixelEllipse(ctx, gx, gy, 19, 15, '#ffc459');
+      ctx.globalAlpha = 0.28 * g;
+      drawPixelEllipse(ctx, gx, gy, 11, 9, '#ffeb99');
+      // Soft amber reflection shimmering in the water below the lantern
+      ctx.globalAlpha = 0.26 * g;
+      ctx.fillStyle = '#ffc966';
+      const sway = Math.round(Math.sin(elapsed * 3.1) * 1.5);
+      ctx.fillRect(gx - 5 + sway, 178, 10, 1);
+      ctx.fillRect(gx - 3 - sway, 181, 6, 1);
+      ctx.restore();
+      drawSprite(ctx, 'lantern', lx, ly, 1, false);
+    }
 
     // Dirty algae spots when habitat < 70
     const algaeCount = getAlgaeCount(state);
@@ -1215,15 +1305,45 @@ export function createSwampRenderer(canvas, store, audio, callbacks = {}) {
     drawSprite(ctx, 'reed_right', 160 + swayR, 126, 2, false);
     drawSprite(ctx, 'reed_right', 150 + swayR, 148, 2, false);
 
-    // Glowing fireflies at dusk & night
+    // Floating golden pollen motes during day/dawn/dusk
+    if (pal.pollen > 0) {
+      ctx.save();
+      for (let i = 0; i < pollenMotes.length; i++) {
+        const m = pollenMotes[i];
+        const shimmer = 0.45 + 0.55 * Math.sin(elapsed * 2.6 + m.phase);
+        ctx.globalAlpha = shimmer * pal.pollen * 0.72;
+        ctx.fillStyle = m.big ? '#fff4b8' : '#ffd878';
+        ctx.fillRect(Math.round(m.x), Math.round(m.y), m.big ? 2 : 1, m.big ? 2 : 1);
+      }
+      ctx.restore();
+    }
+
+    // Peaceful drifting dragonflies & butterflies during day/dawn
+    if (pal.insects > 0) {
+      for (let i = 0; i < insects.length; i++) {
+        const ins = insects[i];
+        const ang = elapsed * ins.speed + ins.phase;
+        const ix = ins.cx + Math.cos(ang) * ins.rx;
+        const iy = ins.cy + Math.sin(ang * 2) * ins.ry;
+        const flip = Math.sin(ang) > 0;
+        const wingRate = ins.kind === 'dragonfly' ? 11 : 5;
+        const frame = Math.floor(elapsed * wingRate + i) % 2 === 0 ? '1' : '2';
+        drawSprite(ctx, `${ins.kind}_${frame}`, ix, iy, 1, flip);
+      }
+    }
+
+    // Brighter warm amber fireflies at dusk & night
     if (pal.fireflies > 0) {
       for (let i = 0; i < fireflies.length; i++) {
         const f = fireflies[i];
-        const pulse = 0.5 + 0.5 * Math.sin(elapsed * 3.4 + f.phase);
-        if (pulse * pal.fireflies < 0.25) continue;
+        const pulse = 0.45 + 0.55 * Math.sin(elapsed * 3.2 + f.phase);
+        if (pulse * pal.fireflies < 0.22) continue;
         const fy = Math.round(f.y + Math.sin(elapsed * 1.6 + f.phase) * f.ampY);
         const fx = Math.round(f.x);
         ctx.save();
+        // Soft warm amber halo around each firefly
+        ctx.globalAlpha = Math.min(0.4, pulse * pal.fireflies * 0.36);
+        drawPixelEllipse(ctx, fx + 3, fy + 3, 5, 5, '#ffd466');
         ctx.globalAlpha = Math.min(1, pulse * pal.fireflies);
         drawSprite(ctx, 'firefly', fx, fy, 1, false);
         ctx.restore();
