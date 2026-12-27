@@ -94,7 +94,7 @@ const el = {
 };
 
 let activeModal = null; // null | 'book' | 'games' | 'settings'
-let tapToggle = false;
+let tapReactionIndex = 0;
 let resetArmed = false;
 let resetTimer = null;
 let audioUnlocked = false;
@@ -252,19 +252,41 @@ function handleTapPet() {
     return;
   }
 
-  tapToggle = !tapToggle;
-  if (tapToggle) {
+  const reaction = tapReactionIndex % 4;
+  tapReactionIndex = (tapReactionIndex + 1) % 4;
+
+  if (reaction === 0) {
     const res = store.careBow();
     if (res.ok && !res.evolved) {
       audio.playBow();
       renderer.triggerEffect('bow');
     }
-  } else {
+  } else if (reaction === 1) {
     const res = store.careClatter();
     if (res.ok && !res.evolved) {
       audio.playClatter();
       renderer.triggerEffect('clatter');
     }
+  } else if (reaction === 2) {
+    const res =
+      typeof store.careStretchWings === 'function'
+        ? store.careStretchWings()
+        : { ok: true, evolved: false };
+    if (res.ok && !res.evolved) {
+      if (typeof audio.playWingFlap === 'function') {
+        audio.playWingFlap();
+      } else {
+        audio.playTap();
+      }
+      renderer.triggerEffect('wings');
+    }
+  } else {
+    if (typeof audio.playPreen === 'function') {
+      audio.playPreen();
+    } else {
+      audio.playTap();
+    }
+    renderer.triggerEffect('preen');
   }
 }
 
@@ -373,10 +395,11 @@ function renderHUD(state) {
   // Top Bar
   el.petName.textContent = state.name;
   el.stagePill.textContent = STAGE_NAMES[state.stage] || 'Huevo';
+  el.stagePill.classList.toggle('stage-pill--sovereign', state.stage >= 4);
 
-  const progress = state.stage >= 3 ? 100 : Math.round(state.stageProgress);
+  const progress = state.stage >= 4 ? 100 : Math.round(state.stageProgress);
   el.growthFill.style.width = `${progress}%`;
-  el.growthLabel.textContent = state.stage >= 3 ? 'MAX' : `${progress}%`;
+  el.growthLabel.textContent = state.stage >= 4 ? 'MAX' : `${progress}%`;
 
   el.fishCount.textContent = String(state.fish);
   el.gamesFishCount.textContent = String(state.fish);
@@ -549,7 +572,12 @@ function renderGamesSelector() {
   el.gamesList.textContent = '';
 
   for (const game of MINIGAMES) {
-    const bestScore = game.id === 'fishing' ? state.bestFishingScore : state.bestRhythmScore;
+    const bestScore =
+      game.id === 'fishing'
+        ? state.bestFishingScore || 0
+        : game.id === 'rhythm'
+          ? state.bestRhythmScore || 0
+          : state.bestGliderScore || 0;
 
     const card = document.createElement('article');
     card.className = 'game-card';
@@ -798,6 +826,17 @@ el.btnClean.addEventListener('click', () => {
     audio.playClean();
     if (!res.hatched && !res.evolved) {
       renderer.triggerEffect('clean');
+      if (store.getState().stage >= 1) {
+        window.setTimeout(() => {
+          const cur = store.getState();
+          if (cur.stage >= 1 && !cur.sleeping) {
+            renderer.triggerEffect('preen');
+            if (typeof audio.playPreen === 'function') {
+              audio.playPreen();
+            }
+          }
+        }, 720);
+      }
     }
   }
 });
@@ -920,8 +959,9 @@ store.on('hatch', () => {
   renderer.triggerEffect('hatch');
 });
 
-store.on('evolve', () => {
-  audio.playEvolve();
+store.on('evolve', (payload) => {
+  const nextStage = payload && typeof payload.stage === 'number' ? payload.stage : store.getState().stage;
+  audio.playEvolve(nextStage);
   renderer.triggerEffect('evolve');
 });
 

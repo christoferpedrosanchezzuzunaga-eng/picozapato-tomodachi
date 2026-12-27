@@ -75,6 +75,16 @@ export const PALETTE = {
   waterBase: '#52a3b0',
   waterBright: '#a8e6e8',
 
+  // Stage 4 Sovereign silver-slate highlights, emerald frog & storm cloud
+  silverLight: '#c8d8e6',
+  silverBright: '#eef5fa',
+  frogDark: '#1d5c2e',
+  frogMid: '#3ea84b',
+  frogBright: '#85e065',
+  stormDark: '#262447',
+  stormMid: '#454373',
+  stormLight: '#6e6d9e',
+
   white: '#fffaf0',
 };
 
@@ -128,6 +138,14 @@ const CHAR_COLOR = {
   u: PALETTE.waterDark,
   U: PALETTE.waterBase,
   x: PALETTE.waterBright,
+  L: PALETTE.silverLight,
+  X: PALETTE.silverBright,
+  '1': PALETTE.frogDark,
+  '2': PALETTE.frogMid,
+  '3': PALETTE.frogBright,
+  '4': PALETTE.stormDark,
+  '5': PALETTE.stormMid,
+  '6': PALETTE.stormLight,
 };
 
 /**
@@ -350,11 +368,14 @@ function makeNest() {
 }
 
 // ---------------------------------------------------------------------------
-// 16-BIT STAGE 1 CHICK GENERATOR (32x32)
+// 16-BIT STAGE 1 CHICK GENERATOR (32x32, wings 38x32)
 // ---------------------------------------------------------------------------
 function makeChick(pose) {
-  const g = createPixelGrid(32, 32);
-  const dy = pose === 'idle_2' ? 1 : pose === 'happy' ? -1 : 0;
+  const isWings = pose === 'wings';
+  const w = isWings ? 38 : 32;
+  const ox = isWings ? 3 : 0;
+  const g = createPixelGrid(w, 32);
+  const dy = pose === 'idle_2' ? 1 : pose === 'happy' || isWings ? -1 : 0;
 
   if (pose === 'sleep') {
     // Cozy curled fluffy pearl-grey chick ball
@@ -387,84 +408,116 @@ function makeChick(pose) {
     return g.toRows();
   }
 
-  // Legs (stubby dark wading feet)
-  const legSpread = pose === 'happy' ? 1 : 0;
-  g.rect(11 - legSpread, 24 + dy, 2, 5, 'p');
-  g.rect(12 - legSpread, 24 + dy, 1, 5, 'P');
-  g.rect(9 - legSpread, 28 + dy, 5, 2, 'p');
-  g.rect(10 - legSpread, 28 + dy, 3, 1, 'P');
-
-  g.rect(16 + legSpread, 24 + dy, 2, 5, 'p');
-  g.rect(17 + legSpread, 24 + dy, 1, 5, 'P');
-  g.rect(15 + legSpread, 28 + dy, 5, 2, 'p');
-  g.rect(16 + legSpread, 28 + dy, 3, 1, 'P');
-
-  // Plump fluffy round chick body (5-tone warm pearl-dove shading)
-  g.ellipse(13, 18 + dy, 7.6, 7.2, 'g');
-  g.ellipse(13.5, 17.4 + dy, 7.0, 6.5, 'G');
-  g.ellipse(14.5, 16.5 + dy, 5.8, 5.6, 'h');
-  g.ellipse(15, 15.2 + dy, 4.4, 4.2, 'H');
-  g.ellipse(14.5, 13.5 + dy, 3.0, 2.2, 'F');
-
-  // Big adorable head
-  g.ellipse(14, 11.5 + dy, 6.2, 5.5, 'G');
-  g.ellipse(14.5, 11 + dy, 5.5, 4.8, 'h');
-  g.ellipse(14.5, 9.8 + dy, 4.4, 3.5, 'H');
-  g.ellipse(14, 8.2 + dy, 3.0, 1.8, 'F');
-
-  // Messy cute baby head crest tufts!
-  g.line(10, 6 + dy, 8, 3 + dy, 'G');
-  g.line(11, 6 + dy, 10, 2 + dy, 'h');
-  g.line(12, 6 + dy, 12, 3 + dy, 'H');
-  g.set(10, 2 + dy, 'F');
-
-  // Fluffy cheek & chest tufts
-  g.set(7, 17 + dy, 'G');
-  g.set(6, 18 + dy, 'g');
-  g.set(7, 20 + dy, 'g');
-
-  // Wing (raised cheerfully on happy, snug at side on idle)
-  if (pose === 'happy') {
-    g.ellipse(6.5, 15.5 + dy, 3.5, 2.3, 'g');
-    g.ellipse(7, 15 + dy, 2.8, 1.8, 'h');
-    g.set(6, 14 + dy, 'H');
-  } else {
-    g.ellipse(9.5, 18.5 + dy, 3.4, 3.2, 'g');
-    g.ellipse(9.8, 18 + dy, 2.6, 2.4, 'G');
-    g.set(10, 17 + dy, 'h');
+  // Outstretched baby wings behind/beside body for chick_wings
+  if (isWings) {
+    // Left fluffy spread wing
+    g.ellipse(ox + 3.5, 16 + dy, 5.2, 3.0, 'g');
+    g.ellipse(ox + 4, 15.2 + dy, 4.4, 2.3, 'G');
+    g.ellipse(ox + 4.5, 14.5 + dy, 3.2, 1.5, 'h');
+    g.set(ox + 2, 14 + dy, 'H');
+    // Right fluffy spread wing
+    g.ellipse(ox + 23.5, 16 + dy, 5.2, 3.0, 'g');
+    g.ellipse(ox + 23, 15.2 + dy, 4.4, 2.3, 'G');
+    g.ellipse(ox + 22.5, 14.5 + dy, 3.2, 1.5, 'h');
+    g.set(ox + 25, 14 + dy, 'H');
   }
 
-  // Oversized stubby shoebill clog-beak (creamy toasted tan!)
-  g.rect(19, 10 + dy, 8, 6, 'c');
-  g.rect(19, 10 + dy, 7, 2, 'C');
-  g.rect(20, 10 + dy, 4, 1, 'v');
-  g.rect(19, 12 + dy, 7, 2, 'c');
-  g.set(22, 12 + dy, 'V');
-  g.set(24, 11 + dy, 'V');
-  g.rect(19, 14 + dy, 7, 1, 'd'); // mouth seam
-  g.rect(19, 15 + dy, 6, 2, 't'); // lower jaw
-  g.rect(26, 11 + dy, 2, 5, 'C');
-  g.rect(27, 12 + dy, 1, 5, 'c');
-  g.rect(27, 15 + dy, 1, 2, 'd'); // tiny hooked nail!
-  g.set(26, 16 + dy, 'd');
+  // Legs (stubby dark wading feet)
+  const legSpread = pose === 'happy' || isWings ? 1 : 0;
+  g.rect(ox + 11 - legSpread, 24 + dy, 2, 5, 'p');
+  g.rect(ox + 12 - legSpread, 24 + dy, 1, 5, 'P');
+  g.rect(ox + 9 - legSpread, 28 + dy, 5, 2, 'p');
+  g.rect(ox + 10 - legSpread, 28 + dy, 3, 1, 'P');
 
-  // Big bright sparkling amber eye (or joyful ^ arc on happy!)
-  if (pose === 'happy') {
-    g.set(15, 11 + dy, 'K');
-    g.set(16, 10 + dy, 'K');
-    g.set(17, 10 + dy, 'K');
-    g.set(18, 11 + dy, 'K');
-    // Rosy cheek blush
-    g.rect(15, 12 + dy, 3, 2, 'i');
-    g.set(16, 12 + dy, 'I');
+  g.rect(ox + 16 + legSpread, 24 + dy, 2, 5, 'p');
+  g.rect(ox + 17 + legSpread, 24 + dy, 1, 5, 'P');
+  g.rect(ox + 15 + legSpread, 28 + dy, 5, 2, 'p');
+  g.rect(ox + 16 + legSpread, 28 + dy, 3, 1, 'P');
+
+  // Plump fluffy round chick body (5-tone warm pearl-dove shading)
+  g.ellipse(ox + 13, 18 + dy, 7.6, 7.2, 'g');
+  g.ellipse(ox + 13.5, 17.4 + dy, 7.0, 6.5, 'G');
+  g.ellipse(ox + 14.5, 16.5 + dy, 5.8, 5.6, 'h');
+  g.ellipse(ox + 15, 15.2 + dy, 4.4, 4.2, 'H');
+  g.ellipse(ox + 14.5, 13.5 + dy, 3.0, 2.2, 'F');
+
+  // Big adorable head
+  g.ellipse(ox + 14, 11.5 + dy, 6.2, 5.5, 'G');
+  g.ellipse(ox + 14.5, 11 + dy, 5.5, 4.8, 'h');
+  g.ellipse(ox + 14.5, 9.8 + dy, 4.4, 3.5, 'H');
+  g.ellipse(ox + 14, 8.2 + dy, 3.0, 1.8, 'F');
+
+  // Messy cute baby head crest tufts!
+  g.line(ox + 10, 6 + dy, ox + 8, 3 + dy, 'G');
+  g.line(ox + 11, 6 + dy, ox + 10, 2 + dy, 'h');
+  g.line(ox + 12, 6 + dy, ox + 12, 3 + dy, 'H');
+  g.set(ox + 10, 2 + dy, 'F');
+
+  // Fluffy cheek & chest tufts
+  g.set(ox + 7, 17 + dy, 'G');
+  g.set(ox + 6, 18 + dy, 'g');
+  g.set(ox + 7, 20 + dy, 'g');
+
+  // Wing (raised cheerfully on happy, snug at side on idle/eat)
+  if (!isWings) {
+    if (pose === 'happy') {
+      g.ellipse(ox + 6.5, 15.5 + dy, 3.5, 2.3, 'g');
+      g.ellipse(ox + 7, 15 + dy, 2.8, 1.8, 'h');
+      g.set(ox + 6, 14 + dy, 'H');
+    } else {
+      g.ellipse(ox + 9.5, 18.5 + dy, 3.4, 3.2, 'g');
+      g.ellipse(ox + 9.8, 18 + dy, 2.6, 2.4, 'G');
+      g.set(ox + 10, 17 + dy, 'h');
+    }
+  }
+
+  // Oversized stubby shoebill clog-beak (wide open for chick_eat!)
+  if (pose === 'eat') {
+    // Upper beak raised up
+    g.rect(ox + 19, 8 + dy, 8, 3, 'c');
+    g.rect(ox + 19, 8 + dy, 7, 2, 'C');
+    g.rect(ox + 20, 8 + dy, 4, 1, 'v');
+    g.rect(ox + 26, 9 + dy, 2, 3, 'c');
+    g.set(ox + 27, 11 + dy, 'd');
+    // Happy pink open baby mouth
+    g.rect(ox + 19, 11 + dy, 6, 3, 'r');
+    g.rect(ox + 20, 12 + dy, 4, 2, 'i');
+    // Lower jaw dropped open
+    g.rect(ox + 19, 14 + dy, 7, 2, 't');
+    g.rect(ox + 20, 14 + dy, 5, 1, 'd');
   } else {
-    g.rect(15, 10 + dy, 3, 3, 'y');
-    g.set(15, 10 + dy, 'Y');
-    g.set(17, 12 + dy, 'o');
-    g.set(17, 11 + dy, 'K');
-    g.set(16, 10 + dy, 'W');
-    // Subtle baby brow
-    g.rect(15, 9 + dy, 3, 1, 'g');
+    g.rect(ox + 19, 10 + dy, 8, 6, 'c');
+    g.rect(ox + 19, 10 + dy, 7, 2, 'C');
+    g.rect(ox + 20, 10 + dy, 4, 1, 'v');
+    g.rect(ox + 19, 12 + dy, 7, 2, 'c');
+    g.set(ox + 22, 12 + dy, 'V');
+    g.set(ox + 24, 11 + dy, 'V');
+    g.rect(ox + 19, 14 + dy, 7, 1, 'd');
+    g.rect(ox + 19, 15 + dy, 6, 2, 't');
+    g.rect(ox + 26, 11 + dy, 2, 5, 'C');
+    g.rect(ox + 27, 12 + dy, 1, 5, 'c');
+    g.rect(ox + 27, 15 + dy, 1, 2, 'd');
+    g.set(ox + 26, 16 + dy, 'd');
+  }
+
+  // Big bright sparkling amber eye (or joyful ^ arc on happy/wings!)
+  if (pose === 'happy') {
+    g.set(ox + 15, 11 + dy, 'K');
+    g.set(ox + 16, 10 + dy, 'K');
+    g.set(ox + 17, 10 + dy, 'K');
+    g.set(ox + 18, 11 + dy, 'K');
+    g.rect(ox + 15, 12 + dy, 3, 2, 'i');
+    g.set(ox + 16, 12 + dy, 'I');
+  } else {
+    g.rect(ox + 15, 10 + dy, 3, 3, 'y');
+    g.set(ox + 15, 10 + dy, 'Y');
+    g.set(ox + 17, 12 + dy, 'o');
+    g.set(ox + 17, 11 + dy, 'K');
+    g.set(ox + 16, 10 + dy, 'W');
+    g.rect(ox + 15, 9 + dy, 3, 1, 'g');
+    if (isWings || pose === 'eat') {
+      g.rect(ox + 15, 13 + dy, 3, 1, 'i');
+    }
   }
 
   g.outline('k', 'j');
@@ -472,17 +525,20 @@ function makeChick(pose) {
 }
 
 // ---------------------------------------------------------------------------
-// 16-BIT STAGE 2 JUVENILE SHOEBILL GENERATOR (36x38)
+// 16-BIT STAGE 2 JUVENILE SHOEBILL GENERATOR (36x38, wings 46x38)
 // ---------------------------------------------------------------------------
 function makeJuvenile(pose) {
-  const g = createPixelGrid(36, 38);
-  const dy = pose === 'idle_2' ? 1 : 0;
+  const isWings = pose === 'wings';
+  const w = isWings ? 46 : 36;
+  const ox = isWings ? 5 : 0;
+  const g = createPixelGrid(w, 38);
+  const dy = pose === 'idle_2' ? 1 : isWings ? -1 : 0;
 
   // Long lanky wading legs (always grounded cleanly on rows 27..35!)
   const drawLegs = (lx, rx, topY = 25) => {
     g.rect(lx, topY, 2, 34 - topY, 'p');
     g.rect(lx + 1, topY, 1, 34 - topY, 'P');
-    g.set(lx + 1, topY + 4, 'T'); // knee highlight
+    g.set(lx + 1, topY + 4, 'T');
     g.rect(lx - 2, 34, 6, 2, 'p');
     g.rect(lx - 1, 34, 4, 1, 'P');
 
@@ -493,35 +549,67 @@ function makeJuvenile(pose) {
     g.rect(rx, 34, 4, 1, 'P');
   };
 
+  if (pose === 'preen') {
+    drawLegs(13, 19, 26);
+    // Upright torso + fluffed shoulder feathers being groomed
+    g.ellipse(15, 21, 7.2, 7.6, 'S');
+    g.ellipse(15.6, 20.5, 6.5, 6.8, 's');
+    g.ellipse(16.5, 20, 5.4, 6.0, 'b');
+    g.ellipse(18.5, 20.5, 3.6, 4.8, 'l');
+    g.ellipse(19.2, 20.5, 2.2, 3.6, 'w');
+    // Slightly raised wing being preened
+    g.ellipse(12, 21, 5.0, 5.4, 'S');
+    g.ellipse(12.2, 20.4, 4.2, 4.5, 's');
+    g.ellipse(12.6, 19.6, 3.4, 3.6, 'b');
+    g.set(11, 18, 'l');
+    g.set(13, 19, 'm');
+    // Head curved gracefully back over left wing!
+    g.ellipse(16.5, 13.2, 5.2, 4.8, 'b');
+    g.ellipse(16.2, 12.6, 4.4, 4.0, 'm');
+    g.ellipse(16.2, 11.4, 3.2, 2.6, 'l');
+    // Crest sticking up-right
+    g.line(19, 9, 21, 5, 'b');
+    g.line(18, 9, 20, 4, 'm');
+    // Peaceful shut eye + rosy cheek
+    g.rect(14, 13, 3, 1, 'K');
+    g.rect(15, 14, 2, 1, 'i');
+    // Clog-beak tucked down-left into wing feathers!
+    for (let i = 0; i < 7; i++) {
+      const bx = 13 - i;
+      const by = 14 + Math.floor(i * 0.8);
+      g.rect(bx, by, 2, 4, 'c');
+      g.rect(bx, by, 2, 2, 'C');
+      g.set(bx, by + 3, 't');
+      g.set(bx, by + 2, 'd');
+    }
+    g.set(6, 20, 'd');
+    g.outline('k', 'j');
+    return g.toRows();
+  }
+
   if (pose === 'bow') {
     drawLegs(12, 18, 24);
-    // Leaning hunched body
     g.ellipse(13, 19, 7.6, 6.2, 'S');
     g.ellipse(13.5, 18.5, 6.8, 5.5, 's');
     g.ellipse(14.5, 18, 5.6, 4.6, 'b');
     g.ellipse(16, 18.5, 4.0, 3.8, 'l');
-    // Scalloped wing feathers
     g.ellipse(10.5, 18.5, 4.5, 3.6, 's');
     g.ellipse(10.5, 18, 3.6, 2.8, 'b');
     g.set(9, 17, 'm');
     g.set(11, 18, 'm');
     g.set(10, 20, 'S');
-    // Bowed head tilted forward-down
     g.ellipse(19, 17, 5.2, 4.6, 'b');
     g.ellipse(19.5, 16.3, 4.4, 3.8, 'm');
     g.ellipse(20, 15.2, 3.2, 2.4, 'l');
-    // Messy crest sticking up-back
     g.line(15, 13, 13, 9, 'b');
     g.line(16, 13, 15, 8, 'm');
     g.line(17, 13, 17, 9, 'l');
-    // Happy curved closed eye + rosy cheek blush
     g.set(19, 16, 'K');
     g.set(20, 15, 'K');
     g.set(21, 15, 'K');
     g.set(22, 16, 'K');
     g.rect(19, 17, 3, 2, 'i');
     g.set(20, 17, 'I');
-    // Large bulbous clog beak tilted gracefully downward-right
     for (let i = 0; i < 9; i++) {
       const bx = 22 + i;
       const by = 16 + Math.floor(i * 0.72);
@@ -532,7 +620,6 @@ function makeJuvenile(pose) {
       g.set(bx, by + 3, 'd');
       g.set(bx, by + 4, 't');
     }
-    // Hooked nail tip
     g.rect(30, 23, 2, 4, 't');
     g.set(30, 26, 'd');
     g.set(31, 26, 'd');
@@ -543,26 +630,20 @@ function makeJuvenile(pose) {
 
   if (pose === 'sleep') {
     drawLegs(13, 19, 26);
-    // Cozy tucked body
     g.ellipse(14, 22, 7.8, 6.2, 'S');
     g.ellipse(14.5, 21.5, 7.0, 5.5, 's');
     g.ellipse(15.5, 21, 5.8, 4.6, 'b');
     g.ellipse(17, 21.5, 4.2, 3.8, 'l');
-    // Wing detail
     g.ellipse(11.5, 22, 4.6, 3.6, 's');
     g.ellipse(11.5, 21.5, 3.6, 2.6, 'b');
     g.set(10, 21, 'm');
     g.set(12, 22, 'm');
-    // Tucked head
     g.ellipse(18, 17, 5.2, 4.5, 'b');
     g.ellipse(18.5, 16.4, 4.4, 3.6, 'm');
     g.ellipse(18.5, 15.2, 3.2, 2.2, 'l');
-    // Crest
     g.line(14, 13, 12, 10, 'b');
     g.line(15, 13, 14, 9, 'm');
-    // Peaceful shut eye
     g.rect(19, 17, 3, 1, 'K');
-    // Resting clog beak
     g.rect(22, 18, 9, 5, 'c');
     g.rect(22, 18, 8, 2, 'C');
     g.rect(23, 18, 5, 1, 'v');
@@ -575,84 +656,89 @@ function makeJuvenile(pose) {
     return g.toRows();
   }
 
-  // Idle & Clatter standing poses
-  drawLegs(13, 19, 26);
-
-  // Upright slender torso + broad light chest
-  g.ellipse(14, 21 + dy, 6.8, 7.6, 'S');
-  g.ellipse(14.6, 20.5 + dy, 6.2, 7.0, 's');
-  g.ellipse(15.5, 20 + dy, 5.2, 6.2, 'b');
-  g.ellipse(17.5, 20.5 + dy, 3.6, 5.2, 'l');
-  g.ellipse(18.4, 20.5 + dy, 2.2, 4.2, 'w');
-
-  // Short tucked tail bottom-left
-  g.line(8, 24 + dy, 5, 27 + dy, 'S', 2);
-  g.line(9, 24 + dy, 7, 26 + dy, 's');
-
-  // Layered folded wing with 16-bit feather scallops
-  g.ellipse(11.5, 21 + dy, 4.4, 5.4, 'S');
-  g.ellipse(11.8, 20.5 + dy, 3.8, 4.6, 's');
-  g.ellipse(12.2, 19.6 + dy, 3.0, 3.6, 'b');
-  for (let wy = 18; wy <= 24; wy += 2) {
-    g.set(10, wy + dy, 'm');
-    g.set(12, wy + 1 + dy, 'm');
-    g.set(13, wy + dy, 'l');
+  // Spread wings for juvenile_wings
+  if (isWings) {
+    // Sweeping left wing
+    g.ellipse(ox + 4, 17 + dy, 8.2, 3.8, 'S');
+    g.ellipse(ox + 4.5, 16.2 + dy, 7.2, 2.8, 'b');
+    g.ellipse(ox + 5, 15.4 + dy, 5.5, 1.7, 'm');
+    g.line(ox - 2, 15 + dy, ox + 5, 15 + dy, 'l');
+    for (let f = 0; f < 4; f++) g.rect(ox - 3 + f * 2, 19 + dy, 2, 3, 'S');
+    // Sweeping right wing
+    g.ellipse(ox + 26, 17 + dy, 8.2, 3.8, 'S');
+    g.ellipse(ox + 25.5, 16.2 + dy, 7.2, 2.8, 'b');
+    g.ellipse(ox + 25, 15.4 + dy, 5.5, 1.7, 'm');
+    g.line(ox + 24, 15 + dy, ox + 32, 15 + dy, 'l');
+    for (let f = 0; f < 4; f++) g.rect(ox + 26 + f * 2, 19 + dy, 2, 3, 'S');
   }
 
-  // Head & neck
-  g.ellipse(15.5, 11.2 + dy, 5.4, 5.2, 'b');
-  g.ellipse(16, 10.6 + dy, 4.6, 4.4, 'm');
-  g.ellipse(16.2, 9.4 + dy, 3.6, 2.8, 'l');
-  g.set(15, 7 + dy, 'w');
+  drawLegs(ox + 13, ox + 19, 26);
 
-  // Unruly teenage 3-feather crest!
-  g.line(12, 7 + dy, 9, 3 + dy, 's');
-  g.line(13, 6 + dy, 11, 2 + dy, 'b');
-  g.line(14, 6 + dy, 13, 3 + dy, 'm');
-  g.set(11, 2 + dy, 'l');
+  g.ellipse(ox + 14, 21 + dy, 6.8, 7.6, 'S');
+  g.ellipse(ox + 14.6, 20.5 + dy, 6.2, 7.0, 's');
+  g.ellipse(ox + 15.5, 20 + dy, 5.2, 6.2, 'b');
+  g.ellipse(ox + 17.5, 20.5 + dy, 3.6, 5.2, 'l');
+  g.ellipse(ox + 18.4, 20.5 + dy, 2.2, 4.2, 'w');
 
-  // Piercing amber eye + stern brow
-  g.rect(16, 9 + dy, 4, 1, 'S'); // brow
-  g.rect(16, 10 + dy, 4, 3, 'y');
-  g.set(16, 10 + dy, 'Y');
-  g.set(19, 12 + dy, 'o');
-  g.set(18, 11 + dy, 'K');
-  g.set(17, 10 + dy, 'W');
+  g.line(ox + 8, 24 + dy, ox + 5, 27 + dy, 'S', 2);
+  g.line(ox + 9, 24 + dy, ox + 7, 26 + dy, 's');
 
-  if (pose === 'clatter') {
-    // Rosy cheek blush during excited clatter!
-    g.rect(16, 13 + dy, 3, 2, 'i');
-    g.set(17, 13 + dy, 'I');
-    // Wide-open clattering clog-beak!
-    // Upper mandible raised
-    g.rect(20, 7 + dy, 11, 4, 'c');
-    g.rect(20, 7 + dy, 10, 2, 'C');
-    g.rect(22, 7 + dy, 6, 1, 'v');
-    g.set(25, 9 + dy, 'V');
-    g.rect(30, 8 + dy, 2, 4, 'c');
-    g.rect(31, 10 + dy, 1, 2, 'd');
-    // Warm pink open mouth interior
-    g.rect(20, 11 + dy, 8, 3, 'r');
-    g.rect(21, 12 + dy, 6, 2, 'i');
-    // Lower mandible dropped open
-    g.rect(20, 14 + dy, 10, 3, 't');
-    g.rect(21, 14 + dy, 8, 1, 'd');
-    g.rect(22, 16 + dy, 7, 1, 'c');
+  if (!isWings) {
+    g.ellipse(ox + 11.5, 21 + dy, 4.4, 5.4, 'S');
+    g.ellipse(ox + 11.8, 20.5 + dy, 3.8, 4.6, 's');
+    g.ellipse(ox + 12.2, 19.6 + dy, 3.0, 3.6, 'b');
+    for (let wy = 18; wy <= 24; wy += 2) {
+      g.set(ox + 10, wy + dy, 'm');
+      g.set(ox + 12, wy + 1 + dy, 'm');
+      g.set(ox + 13, wy + dy, 'l');
+    }
+  }
+
+  g.ellipse(ox + 15.5, 11.2 + dy, 5.4, 5.2, 'b');
+  g.ellipse(ox + 16, 10.6 + dy, 4.6, 4.4, 'm');
+  g.ellipse(ox + 16.2, 9.4 + dy, 3.6, 2.8, 'l');
+  g.set(ox + 15, 7 + dy, 'w');
+
+  g.line(ox + 12, 7 + dy, ox + 9, 3 + dy, 's');
+  g.line(ox + 13, 6 + dy, ox + 11, 2 + dy, 'b');
+  g.line(ox + 14, 6 + dy, ox + 13, 3 + dy, 'm');
+  g.set(ox + 11, 2 + dy, 'l');
+
+  g.rect(ox + 16, 9 + dy, 4, 1, 'S');
+  g.rect(ox + 16, 10 + dy, 4, 3, 'y');
+  g.set(ox + 16, 10 + dy, 'Y');
+  g.set(ox + 19, 12 + dy, 'o');
+  g.set(ox + 18, 11 + dy, 'K');
+  g.set(ox + 17, 10 + dy, 'W');
+
+  if (pose === 'clatter' || pose === 'eat') {
+    g.rect(ox + 16, 13 + dy, 3, 2, 'i');
+    g.set(ox + 17, 13 + dy, 'I');
+    const eatLift = pose === 'eat' ? -1 : 0;
+    g.rect(ox + 20, 7 + dy + eatLift, 11, 4, 'c');
+    g.rect(ox + 20, 7 + dy + eatLift, 10, 2, 'C');
+    g.rect(ox + 22, 7 + dy + eatLift, 6, 1, 'v');
+    g.set(ox + 25, 9 + dy + eatLift, 'V');
+    g.rect(ox + 30, 8 + dy + eatLift, 2, 4, 'c');
+    g.rect(ox + 31, 10 + dy + eatLift, 1, 2, 'd');
+    g.rect(ox + 20, 11 + dy + eatLift, 8, 3 - eatLift, 'r');
+    g.rect(ox + 21, 12 + dy + eatLift, 6, 2, 'i');
+    g.rect(ox + 20, 14 + dy, 10, 3, 't');
+    g.rect(ox + 21, 14 + dy, 8, 1, 'd');
+    g.rect(ox + 22, 16 + dy, 7, 1, 'c');
   } else {
-    // Classic closed bulbous clog-beak with hooked nail
-    g.rect(20, 10 + dy, 11, 6, 'c');
-    g.rect(20, 10 + dy, 10, 2, 'C');
-    g.rect(21, 10 + dy, 7, 1, 'v');
-    g.set(23, 12 + dy, 'V');
-    g.set(27, 12 + dy, 'V');
-    g.rect(20, 14 + dy, 10, 1, 'd'); // tomium mouth line
-    g.rect(20, 15 + dy, 9, 2, 't');
-    g.rect(21, 16 + dy, 7, 1, 'd');
-    // Sharp hooked nail tip!
-    g.rect(30, 11 + dy, 2, 6, 'C');
-    g.rect(31, 12 + dy, 1, 6, 'c');
-    g.rect(31, 16 + dy, 1, 2, 'd');
-    g.set(30, 17 + dy, 'd');
+    g.rect(ox + 20, 10 + dy, 11, 6, 'c');
+    g.rect(ox + 20, 10 + dy, 10, 2, 'C');
+    g.rect(ox + 21, 10 + dy, 7, 1, 'v');
+    g.set(ox + 23, 12 + dy, 'V');
+    g.set(ox + 27, 12 + dy, 'V');
+    g.rect(ox + 20, 14 + dy, 10, 1, 'd');
+    g.rect(ox + 20, 15 + dy, 9, 2, 't');
+    g.rect(ox + 21, 16 + dy, 7, 1, 'd');
+    g.rect(ox + 30, 11 + dy, 2, 6, 'C');
+    g.rect(ox + 31, 12 + dy, 1, 6, 'c');
+    g.rect(ox + 31, 16 + dy, 1, 2, 'd');
+    g.set(ox + 30, 17 + dy, 'd');
   }
 
   g.outline('k', 'j');
@@ -660,14 +746,16 @@ function makeJuvenile(pose) {
 }
 
 // ---------------------------------------------------------------------------
-// 16-BIT STAGE 3 MAJESTIC ADULT BALAENICEPS REX GENERATOR (42x42)
+// 16-BIT STAGE 3 MAJESTIC ADULT BALAENICEPS REX GENERATOR (42x42, wings 52x42)
 // ---------------------------------------------------------------------------
 function makeAdult(pose) {
-  const g = createPixelGrid(42, 42);
-  const dy = pose === 'idle_2' ? 1 : pose === 'happy' ? -1 : 0;
+  const isWings = pose === 'wings';
+  const w = isWings ? 52 : 42;
+  const ox = isWings ? 5 : 0;
+  const g = createPixelGrid(w, 42);
+  const dy = pose === 'idle_2' ? 1 : pose === 'happy' || isWings ? -1 : 0;
   const dx = pose === 'clatter_2' ? 1 : 0;
 
-  // Tall stately dark wading legs with knee highlights & splayed wading toes
   const drawLegs = (lx, rx, topY = 30) => {
     g.rect(lx, topY, 2, 38 - topY, 'p');
     g.rect(lx + 1, topY, 1, 38 - topY, 'P');
@@ -682,14 +770,55 @@ function makeAdult(pose) {
     g.rect(rx - 1, 38, 5, 1, 'P');
   };
 
+  if (pose === 'preen') {
+    drawLegs(14, 21, 30);
+    g.line(8, 27, 4, 31, 'S', 2);
+    g.ellipse(16, 23, 8.4, 8.8, 'S');
+    g.ellipse(16.8, 22.5, 7.6, 8.2, 's');
+    g.ellipse(17.8, 22, 6.4, 7.4, 'b');
+    g.ellipse(20.2, 22.5, 4.4, 6.0, 'l');
+    g.ellipse(21.2, 22.5, 2.6, 4.8, 'w');
+    // Slightly raised scalloped wing being lovingly preened
+    g.ellipse(12.5, 23, 5.8, 6.2, 'S');
+    g.ellipse(12.8, 22.4, 5.0, 5.4, 's');
+    g.ellipse(13.2, 21.6, 4.0, 4.4, 'b');
+    for (let row = 0; row < 3; row++) {
+      g.set(11, 19 + row * 2, 'm');
+      g.set(13, 20 + row * 2, 'l');
+    }
+    // Head curved back-left grooming wing feathers
+    g.ellipse(18, 14, 6.0, 5.4, 'b');
+    g.ellipse(17.6, 13.4, 5.0, 4.5, 'm');
+    g.ellipse(17.6, 12.2, 3.8, 3.0, 'l');
+    // Crest sweeping up-right
+    g.line(21, 9, 25, 5, 's');
+    g.line(20, 9, 23, 4, 'b');
+    g.line(19, 9, 21, 5, 'l');
+    // Peaceful shut eye + rosy blush
+    g.rect(15, 14, 4, 1, 'K');
+    g.rect(16, 15, 3, 2, 'i');
+    g.set(17, 15, 'I');
+    // Clog beak tucked down-left onto wing plumage
+    for (let i = 0; i < 9; i++) {
+      const bx = 14 - i;
+      const by = 15 + Math.floor(i * 0.8);
+      g.rect(bx, by, 2, 5, 'c');
+      g.rect(bx, by, 2, 2, 'C');
+      if (i < 5) g.set(bx, by, 'v');
+      g.set(bx, by + 3, 'd');
+      g.set(bx, by + 4, 't');
+    }
+    g.rect(5, 23, 2, 3, 'd');
+    g.outline('k', 'j');
+    return g.toRows();
+  }
+
   if (pose === 'bow') {
     drawLegs(14, 21, 28);
-    // Broad majestic hunched back & scalloped wing
     g.ellipse(15, 22, 9.2, 7.4, 'S');
     g.ellipse(15.6, 21.4, 8.2, 6.5, 's');
     g.ellipse(16.5, 20.6, 7.0, 5.6, 'b');
     g.ellipse(18.5, 21.2, 4.8, 4.4, 'l');
-    // Layered slate wing feathers
     g.ellipse(12, 21.8, 5.4, 4.4, 'S');
     g.ellipse(12.2, 21.2, 4.5, 3.6, 's');
     g.ellipse(12.6, 20.4, 3.4, 2.6, 'b');
@@ -698,21 +827,18 @@ function makeAdult(pose) {
       g.set(12, wy + 1, 'l');
       g.set(14, wy, 'm');
     }
-    // Graceful bowing head & swept crest
     g.ellipse(22, 19, 6.2, 5.4, 'b');
     g.ellipse(22.6, 18.2, 5.2, 4.5, 'm');
     g.ellipse(23, 17, 3.8, 3.0, 'l');
     g.line(18, 15, 15, 10, 's');
     g.line(19, 14, 17, 9, 'b');
     g.line(20, 14, 19, 10, 'l');
-    // Warm happy squinting eye + rosy blush
     g.set(22, 18, 'K');
     g.set(23, 17, 'K');
     g.set(24, 17, 'K');
     g.set(25, 18, 'K');
     g.rect(22, 19, 4, 2, 'i');
     g.set(23, 19, 'I');
-    // Massive bulbous clog-beak tilted respectfully downward-right!
     for (let i = 0; i < 12; i++) {
       const bx = 25 + i;
       const by = 18 + Math.floor(i * 0.76);
@@ -723,7 +849,6 @@ function makeAdult(pose) {
       g.set(bx, by + 4, 'd');
       g.set(bx, by + 5, 't');
     }
-    // Iconic hooked nail tip
     g.rect(36, 27, 2, 5, 't');
     g.rect(36, 30, 2, 2, 'd');
 
@@ -733,30 +858,24 @@ function makeAdult(pose) {
 
   if (pose === 'sleep') {
     drawLegs(14, 21, 30);
-    // Cozy resting plumage
     g.ellipse(15, 25, 9.2, 7.2, 'S');
     g.ellipse(15.6, 24.4, 8.2, 6.4, 's');
     g.ellipse(16.6, 23.8, 6.8, 5.4, 'b');
     g.ellipse(18.5, 24.5, 4.8, 4.4, 'l');
     g.ellipse(19.5, 24.8, 3.0, 3.4, 'w');
-    // Folded wing scallops
     g.ellipse(12, 25, 5.4, 4.4, 'S');
     g.ellipse(12.2, 24.4, 4.4, 3.6, 's');
     g.ellipse(12.6, 23.6, 3.4, 2.6, 'b');
     g.set(10, 24, 'm');
     g.set(12, 25, 'l');
     g.set(14, 24, 'm');
-    // Tucked stately head
     g.ellipse(20, 19, 6.2, 5.2, 'b');
     g.ellipse(20.6, 18.2, 5.2, 4.2, 'm');
     g.ellipse(20.8, 17, 3.8, 2.8, 'l');
-    // Crest
     g.line(16, 15, 13, 11, 's');
     g.line(17, 15, 15, 10, 'b');
     g.line(18, 15, 17, 11, 'm');
-    // Shut eye
     g.rect(21, 19, 4, 1, 'K');
-    // Heavy clog beak resting softly on chest
     g.rect(25, 20, 12, 6, 'c');
     g.rect(25, 20, 11, 2, 'C');
     g.rect(26, 20, 7, 1, 'v');
@@ -771,130 +890,443 @@ function makeAdult(pose) {
     return g.toRows();
   }
 
-  // Standing Adult poses: idle_1, idle_2, happy, clatter_1, clatter_2
-  drawLegs(14 + dx, 21 + dx, 30);
-
-  // Tucked tail feathers bottom-left
-  g.line(8 + dx, 27 + dy, 4 + dx, 31 + dy, 'S', 2);
-  g.line(9 + dx, 27 + dy, 6 + dx, 30 + dy, 's');
-
-  // Proud upright torso with lush layered shading
-  g.ellipse(15 + dx, 23 + dy, 8.2, 9.0, 'S');
-  g.ellipse(15.8 + dx, 22.5 + dy, 7.5, 8.4, 's');
-  g.ellipse(16.8 + dx, 22 + dy, 6.4, 7.6, 'b');
-  g.ellipse(19.2 + dx, 22.5 + dy, 4.4, 6.4, 'l');
-  g.ellipse(20.4 + dx, 22.5 + dy, 2.8, 5.2, 'w');
-  g.ellipse(21 + dx, 21.5 + dy, 1.4, 3.2, 'W');
-
-  // Wing (proudly lifted on happy, sculpted layered coverts on idle/clatter)
-  if (pose === 'happy') {
-    g.ellipse(7.5, 20.5 + dy, 5.0, 3.6, 'S');
-    g.ellipse(8.2, 19.8 + dy, 4.2, 2.9, 'b');
-    g.ellipse(9.2, 19 + dy, 3.2, 2.0, 'm');
-    g.set(7, 19 + dy, 'l');
-    g.set(9, 18 + dy, 'l');
-    g.set(11, 20 + dy, 'm');
-  } else {
-    g.ellipse(12 + dx, 23.5 + dy, 5.2, 6.4, 'S');
-    g.ellipse(12.4 + dx, 22.8 + dy, 4.5, 5.6, 's');
-    g.ellipse(12.8 + dx, 22 + dy, 3.6, 4.6, 'b');
-    // Crisp 16-bit feather scallops!
-    for (let row = 0; row < 4; row++) {
-      const fy = 19 + row * 2 + dy;
-      g.set(10 + dx, fy, 'm');
-      g.set(12 + dx, fy + 1, 'l');
-      g.set(14 + dx, fy, 'm');
-      g.set(11 + dx, fy + 1, 'S');
+  // Dramatic wide outstretched slate-blue wingspan for adult_wings!
+  if (isWings) {
+    // Left majestic wing sweeping out
+    g.ellipse(ox + 6, 18 + dy, 10.2, 4.6, 'S');
+    g.ellipse(ox + 6.5, 17.2 + dy, 9.0, 3.4, 'b');
+    g.ellipse(ox + 7, 16.2 + dy, 7.2, 2.1, 'm');
+    g.line(ox - 2, 15 + dy, ox + 10, 16 + dy, 'l');
+    for (let f = 0; f < 5; f++) {
+      g.rect(ox - 4 + f * 2, 20 + dy + (f % 2), 2, 4, 'S');
+      g.set(ox - 4 + f * 2, 20 + dy, 's');
+    }
+    // Right majestic wing sweeping out
+    g.ellipse(ox + 34, 18 + dy, 10.2, 4.6, 'S');
+    g.ellipse(ox + 33.5, 17.2 + dy, 9.0, 3.4, 'b');
+    g.ellipse(ox + 33, 16.2 + dy, 7.2, 2.1, 'm');
+    g.line(ox + 28, 16 + dy, ox + 42, 15 + dy, 'l');
+    for (let f = 0; f < 5; f++) {
+      g.rect(ox + 34 + f * 2, 20 + dy + (f % 2), 2, 4, 'S');
+      g.set(ox + 34 + f * 2, 20 + dy, 's');
     }
   }
 
-  // Broad neck & stately square-ish prehistoric head
-  g.ellipse(16.5 + dx, 12.2 + dy, 6.4, 6.0, 'b');
-  g.ellipse(17 + dx, 11.5 + dy, 5.6, 5.2, 'm');
-  g.ellipse(17.2 + dx, 10 + dy, 4.4, 3.4, 'l');
-  g.ellipse(16.8 + dx, 8.4 + dy, 2.8, 1.6, 'w');
+  // Standing Adult poses: idle_1, idle_2, happy, clatter_1, clatter_2, wings, eat
+  drawLegs(ox + 14 + dx, ox + 21 + dx, 30);
 
-  // Iconic sweeping 3-plume messy head crest!
-  g.line(12 + dx, 8 + dy, 8 + dx, 3 + dy, 'S');
-  g.line(13 + dx, 7 + dy, 10 + dx, 2 + dy, 'b');
-  g.line(14 + dx, 7 + dy, 12 + dx, 1 + dy, 'm');
-  g.line(15 + dx, 7 + dy, 14 + dx, 3 + dy, 'l');
-  g.set(12 + dx, 1 + dy, 'w');
+  g.line(ox + 8 + dx, 27 + dy, ox + 4 + dx, 31 + dy, 'S', 2);
+  g.line(ox + 9 + dx, 27 + dy, ox + 6 + dx, 30 + dy, 's');
 
-  // Eye & expression
-  if (pose === 'happy') {
-    g.set(17, 11 + dy, 'K');
-    g.set(18, 10 + dy, 'K');
-    g.set(19, 10 + dy, 'K');
-    g.set(20, 10 + dy, 'K');
-    g.set(21, 11 + dy, 'K');
-    // Adorable rosy blush
-    g.rect(17, 12 + dy, 4, 2, 'i');
-    g.set(18, 12 + dy, 'I');
-  } else {
-    // Stern brow ridge + gleaming 4x3 piercing amber eye!
-    g.rect(17 + dx, 9 + dy, 5, 1, 'S');
-    g.rect(17 + dx, 10 + dy, 4, 3, 'y');
-    g.set(17 + dx, 10 + dy, 'Y');
-    g.set(18 + dx, 10 + dy, 'W'); // specular eye catchlight
-    g.set(20 + dx, 12 + dy, 'o');
-    g.set(19 + dx, 11 + dy, 'K'); // piercing pupil
-    g.set(19 + dx, 12 + dy, 'K');
-    if (pose === 'clatter_1' || pose === 'clatter_2') {
-      // Rosy animated blush during clatter
-      g.rect(17 + dx, 13 + dy, 4, 2, 'i');
-      g.set(18 + dx, 13 + dy, 'I');
+  g.ellipse(ox + 15 + dx, 23 + dy, 8.2, 9.0, 'S');
+  g.ellipse(ox + 15.8 + dx, 22.5 + dy, 7.5, 8.4, 's');
+  g.ellipse(ox + 16.8 + dx, 22 + dy, 6.4, 7.6, 'b');
+  g.ellipse(ox + 19.2 + dx, 22.5 + dy, 4.4, 6.4, 'l');
+  g.ellipse(ox + 20.4 + dx, 22.5 + dy, 2.8, 5.2, 'w');
+  g.ellipse(ox + 21 + dx, 21.5 + dy, 1.4, 3.2, 'W');
+
+  if (!isWings) {
+    if (pose === 'happy') {
+      g.ellipse(ox + 7.5, 20.5 + dy, 5.0, 3.6, 'S');
+      g.ellipse(ox + 8.2, 19.8 + dy, 4.2, 2.9, 'b');
+      g.ellipse(ox + 9.2, 19 + dy, 3.2, 2.0, 'm');
+      g.set(ox + 7, 19 + dy, 'l');
+      g.set(ox + 9, 18 + dy, 'l');
+      g.set(ox + 11, 20 + dy, 'm');
+    } else {
+      g.ellipse(ox + 12 + dx, 23.5 + dy, 5.2, 6.4, 'S');
+      g.ellipse(ox + 12.4 + dx, 22.8 + dy, 4.5, 5.6, 's');
+      g.ellipse(ox + 12.8 + dx, 22 + dy, 3.6, 4.6, 'b');
+      for (let row = 0; row < 4; row++) {
+        const fy = 19 + row * 2 + dy;
+        g.set(ox + 10 + dx, fy, 'm');
+        g.set(ox + 12 + dx, fy + 1, 'l');
+        g.set(ox + 14 + dx, fy, 'm');
+        g.set(ox + 11 + dx, fy + 1, 'S');
+      }
     }
   }
 
-  // MASSIVE iconic shoe-shaped hooked clog beak!
-  if (pose === 'clatter_1') {
-    // Wide-open upper & lower mandibles snapping!
-    g.rect(22, 6 + dy, 15, 5, 'c');
-    g.rect(22, 6 + dy, 14, 2, 'C');
-    g.rect(24, 6 + dy, 9, 1, 'v');
-    g.set(26, 8 + dy, 'V');
-    g.set(31, 8 + dy, 'V');
-    g.rect(22, 10 + dy, 14, 1, 'd');
-    // Hooked upper tip
-    g.rect(36, 7 + dy, 2, 5, 'C');
-    g.rect(37, 9 + dy, 1, 4, 'd');
-    // Open warm pink interior
-    g.rect(22, 11 + dy, 11, 4, 'r');
-    g.rect(23, 12 + dy, 9, 2, 'R');
-    g.rect(24, 13 + dy, 6, 1, 'i');
-    // Lower jaw dropped open
-    g.rect(22, 15 + dy, 13, 3, 't');
-    g.rect(22, 15 + dy, 12, 1, 'd');
-    g.rect(24, 17 + dy, 10, 1, 'c');
+  g.ellipse(ox + 16.5 + dx, 12.2 + dy, 6.4, 6.0, 'b');
+  g.ellipse(ox + 17 + dx, 11.5 + dy, 5.6, 5.2, 'm');
+  g.ellipse(ox + 17.2 + dx, 10 + dy, 4.4, 3.4, 'l');
+  g.ellipse(ox + 16.8 + dx, 8.4 + dy, 2.8, 1.6, 'w');
+
+  g.line(ox + 12 + dx, 8 + dy, ox + 8 + dx, 3 + dy, 'S');
+  g.line(ox + 13 + dx, 7 + dy, ox + 10 + dx, 2 + dy, 'b');
+  g.line(ox + 14 + dx, 7 + dy, ox + 12 + dx, 1 + dy, 'm');
+  g.line(ox + 15 + dx, 7 + dy, ox + 14 + dx, 3 + dy, 'l');
+  g.set(ox + 12 + dx, 1 + dy, 'w');
+
+  if (pose === 'happy') {
+    g.set(ox + 17, 11 + dy, 'K');
+    g.set(ox + 18, 10 + dy, 'K');
+    g.set(ox + 19, 10 + dy, 'K');
+    g.set(ox + 20, 10 + dy, 'K');
+    g.set(ox + 21, 11 + dy, 'K');
+    g.rect(ox + 17, 12 + dy, 4, 2, 'i');
+    g.set(ox + 18, 12 + dy, 'I');
   } else {
-    const bx = 22 + dx;
-    // Bulbous clog-beak upper arch
+    g.rect(ox + 17 + dx, 9 + dy, 5, 1, 'S');
+    g.rect(ox + 17 + dx, 10 + dy, 4, 3, 'y');
+    g.set(ox + 17 + dx, 10 + dy, 'Y');
+    g.set(ox + 18 + dx, 10 + dy, 'W');
+    g.set(ox + 20 + dx, 12 + dy, 'o');
+    g.set(ox + 19 + dx, 11 + dy, 'K');
+    g.set(ox + 19 + dx, 12 + dy, 'K');
+    if (pose === 'clatter_1' || pose === 'clatter_2' || pose === 'eat' || isWings) {
+      g.rect(ox + 17 + dx, 13 + dy, 4, 2, 'i');
+      g.set(ox + 18 + dx, 13 + dy, 'I');
+    }
+  }
+
+  if (pose === 'clatter_1' || pose === 'eat') {
+    const eatLift = pose === 'eat' ? -1 : 0;
+    g.rect(ox + 22, 6 + dy + eatLift, 15, 5, 'c');
+    g.rect(ox + 22, 6 + dy + eatLift, 14, 2, 'C');
+    g.rect(ox + 24, 6 + dy + eatLift, 9, 1, 'v');
+    g.set(ox + 26, 8 + dy + eatLift, 'V');
+    g.set(ox + 31, 8 + dy + eatLift, 'V');
+    g.rect(ox + 22, 10 + dy + eatLift, 14, 1, 'd');
+    g.rect(ox + 36, 7 + dy + eatLift, 2, 5, 'C');
+    g.rect(ox + 37, 9 + dy + eatLift, 1, 4, 'd');
+    g.rect(ox + 22, 11 + dy + eatLift, 11, 4 - eatLift, 'r');
+    g.rect(ox + 23, 12 + dy + eatLift, 9, 2, 'R');
+    g.rect(ox + 24, 13 + dy + eatLift, 6, 1, 'i');
+    g.rect(ox + 22, 15 + dy, 13, 3, 't');
+    g.rect(ox + 22, 15 + dy, 12, 1, 'd');
+    g.rect(ox + 24, 17 + dy, 10, 1, 'c');
+  } else {
+    const bx = ox + 22 + dx;
     g.rect(bx, 10 + dy, 15, 6, 'c');
     g.rect(bx, 9 + dy, 13, 2, 'C');
     g.rect(bx + 2, 9 + dy, 9, 1, 'v');
     g.rect(bx, 11 + dy, 14, 2, 'C');
-    // Subtle mottled tan beak spots
     g.set(bx + 3, 12 + dy, 'V');
     g.set(bx + 7, 13 + dy, 'V');
     g.set(bx + 11, 12 + dy, 'V');
     g.set(bx + 5, 13 + dy, 't');
-    // Crisp dark tomium mouth seam
     g.rect(bx, 15 + dy, 14, 1, 'd');
-    // Thick rounded lower jaw
     g.rect(bx, 16 + dy, 13, 3, 't');
     g.rect(bx + 1, 16 + dy, 11, 1, 'c');
     g.rect(bx + 2, 18 + dy, 9, 1, 'd');
-    // Iconic sharp downward hooked nail!
     g.rect(bx + 14, 11 + dy, 2, 7, 'C');
     g.rect(bx + 15, 12 + dy, 2, 7, 'c');
     g.rect(bx + 15, 17 + dy, 2, 3, 'd');
     g.set(bx + 14, 18 + dy, 't');
-    // Crisp white snap-impact glint on clatter_2!
     if (pose === 'clatter_2') {
       g.set(bx + 17, 14 + dy, 'W');
       g.set(bx + 17, 15 + dy, 'Y');
       g.set(bx + 16, 15 + dy, 'W');
+    }
+  }
+
+  g.outline('k', 'j');
+  return g.toRows();
+}
+
+// ---------------------------------------------------------------------------
+// 16-BIT STAGE 4 MAJESTIC ELDER "SOBERANO" GENERATOR (44x44, wings 56x44)
+// Silver-slate royal plumage, long sweeping 4-plume crest, gleaming golden eyes,
+// massive sculpted clog-beak with warm golden-cream sunlit rim!
+// ---------------------------------------------------------------------------
+function makeSovereign(pose) {
+  const isWings = pose === 'wings';
+  const w = isWings ? 56 : 44;
+  const ox = isWings ? 6 : 0;
+  const g = createPixelGrid(w, 44);
+  const dy = pose === 'idle_2' ? 1 : pose === 'happy' || isWings ? -1 : 0;
+  const dx = pose === 'clatter_2' ? 1 : 0;
+
+  const drawLegs = (lx, rx, topY = 31) => {
+    g.rect(lx, topY, 2, 40 - topY, 'p');
+    g.rect(lx + 1, topY, 1, 40 - topY, 'P');
+    g.set(lx + 1, topY + 3, 'T');
+    g.rect(lx - 2, 40, 7, 2, 'p');
+    g.rect(lx - 1, 40, 5, 1, 'T');
+
+    g.rect(rx, topY, 2, 40 - topY, 'p');
+    g.rect(rx + 1, topY, 1, 40 - topY, 'P');
+    g.set(rx + 1, topY + 3, 'T');
+    g.rect(rx - 2, 40, 7, 2, 'p');
+    g.rect(rx - 1, 40, 5, 1, 'T');
+  };
+
+  if (pose === 'preen') {
+    drawLegs(15, 22, 31);
+    g.line(8, 28, 4, 33, 'S', 2);
+    g.line(9, 28, 6, 32, 'b');
+    g.ellipse(17, 24, 9.0, 9.2, 'S');
+    g.ellipse(17.8, 23.4, 8.2, 8.5, 'b');
+    g.ellipse(18.8, 22.8, 7.0, 7.6, 'm');
+    g.ellipse(21.2, 23.2, 4.8, 6.2, 'L');
+    g.ellipse(22.2, 23.2, 2.8, 4.8, 'X');
+    // Royal silver-trimmed wing raised while preening
+    g.ellipse(13, 24, 6.2, 6.6, 'S');
+    g.ellipse(13.4, 23.2, 5.2, 5.6, 'b');
+    g.ellipse(13.8, 22.4, 4.2, 4.5, 'm');
+    for (let row = 0; row < 4; row++) {
+      g.set(11, 20 + row * 2, 'L');
+      g.set(13, 21 + row * 2, 'X');
+    }
+    // Head gracefully curved back grooming royal wing plumage
+    g.ellipse(19, 14.5, 6.4, 5.6, 'm');
+    g.ellipse(18.6, 13.8, 5.4, 4.6, 'l');
+    g.ellipse(18.6, 12.6, 4.0, 3.0, 'L');
+    // Dramatic long 4-plume elder crest sweeping up-right!
+    g.line(22, 10, 27, 4, 'b');
+    g.line(21, 9, 25, 2, 'm');
+    g.line(20, 9, 23, 3, 'L');
+    g.line(19, 9, 21, 5, 'X');
+    g.set(25, 2, 'Y');
+    // Peaceful shut eye + blush
+    g.rect(16, 14, 4, 1, 'K');
+    g.rect(17, 15, 3, 2, 'i');
+    g.set(18, 15, 'I');
+    // Massive sculpted beak tucked gently into silver feathers
+    for (let i = 0; i < 10; i++) {
+      const bx = 14 - i;
+      const by = 15 + Math.floor(i * 0.78);
+      g.rect(bx, by, 2, 5, 'c');
+      g.rect(bx, by, 2, 2, 'C');
+      if (i < 6) g.set(bx, by, 'v');
+      g.set(bx, by + 3, 'd');
+      g.set(bx, by + 4, 't');
+    }
+    g.rect(4, 23, 2, 3, 'd');
+    g.outline('k', 'j');
+    return g.toRows();
+  }
+
+  if (pose === 'bow') {
+    drawLegs(15, 22, 29);
+    g.ellipse(16, 23, 9.6, 7.6, 'S');
+    g.ellipse(16.6, 22.4, 8.6, 6.8, 'b');
+    g.ellipse(17.6, 21.6, 7.2, 5.8, 'm');
+    g.ellipse(19.6, 22.2, 5.0, 4.6, 'L');
+    g.ellipse(12.6, 22.6, 5.8, 4.6, 'S');
+    g.ellipse(13, 22, 4.8, 3.8, 'b');
+    g.ellipse(13.4, 21.2, 3.6, 2.8, 'm');
+    for (let wy = 20; wy <= 25; wy += 2) {
+      g.set(10, wy, 'L');
+      g.set(12, wy + 1, 'X');
+      g.set(14, wy, 'L');
+    }
+    g.ellipse(23, 19.5, 6.6, 5.6, 'm');
+    g.ellipse(23.6, 18.8, 5.5, 4.6, 'l');
+    g.ellipse(24, 17.5, 4.0, 3.0, 'L');
+    // Dramatic swept elder crest
+    g.line(18, 15, 13, 8, 'b');
+    g.line(19, 14, 15, 6, 'm');
+    g.line(20, 14, 17, 7, 'L');
+    g.line(21, 14, 19, 9, 'X');
+    g.set(15, 6, 'Y');
+    // Royal warm closed eye + rosy blush
+    g.set(23, 18, 'K');
+    g.set(24, 17, 'K');
+    g.set(25, 17, 'K');
+    g.set(26, 18, 'K');
+    g.rect(23, 19, 4, 2, 'i');
+    g.set(24, 19, 'I');
+    // Massive downward bowing sculpted clog beak
+    for (let i = 0; i < 13; i++) {
+      const bx = 26 + i;
+      const by = 18 + Math.floor(i * 0.76);
+      g.rect(bx, by, 2, 6, 'c');
+      g.rect(bx, by, 2, 2, 'C');
+      if (i < 8) g.set(bx, by, 'v');
+      if (i % 3 === 1) g.set(bx, by + 2, 'V');
+      g.set(bx, by + 4, 'd');
+      g.set(bx, by + 5, 't');
+    }
+    g.rect(38, 28, 2, 5, 't');
+    g.rect(38, 31, 2, 2, 'd');
+    g.outline('k', 'j');
+    return g.toRows();
+  }
+
+  if (pose === 'sleep') {
+    drawLegs(15, 22, 31);
+    g.ellipse(16, 26, 9.6, 7.6, 'S');
+    g.ellipse(16.6, 25.4, 8.6, 6.8, 'b');
+    g.ellipse(17.6, 24.6, 7.2, 5.8, 'm');
+    g.ellipse(19.6, 25.2, 5.0, 4.6, 'L');
+    g.ellipse(20.6, 25.4, 3.2, 3.4, 'X');
+    g.ellipse(12.6, 26, 5.8, 4.6, 'S');
+    g.ellipse(13, 25.4, 4.8, 3.8, 'b');
+    g.set(11, 25, 'L');
+    g.set(13, 26, 'X');
+    g.set(15, 25, 'L');
+    g.ellipse(21, 19.5, 6.6, 5.4, 'm');
+    g.ellipse(21.6, 18.8, 5.4, 4.4, 'l');
+    g.ellipse(21.8, 17.5, 4.0, 2.8, 'L');
+    g.line(16, 15, 12, 10, 'b');
+    g.line(17, 15, 14, 8, 'm');
+    g.line(18, 15, 16, 9, 'L');
+    g.set(14, 8, 'Y');
+    g.rect(22, 19, 4, 1, 'K');
+    g.rect(26, 20, 13, 6, 'c');
+    g.rect(26, 20, 12, 2, 'C');
+    g.rect(27, 20, 8, 1, 'v');
+    g.set(30, 22, 'V');
+    g.set(34, 22, 'V');
+    g.rect(26, 24, 12, 1, 'd');
+    g.rect(26, 25, 11, 2, 't');
+    g.rect(38, 21, 2, 6, 'c');
+    g.rect(38, 26, 2, 2, 'd');
+    g.outline('k', 'j');
+    return g.toRows();
+  }
+
+  // GRAND 2.6m OUTSTRETCHED WINGSPAN for sovereign_wings!
+  if (isWings) {
+    // Left sweeping royal silver-slate wing
+    g.ellipse(ox + 6, 19 + dy, 11.4, 5.2, 'S');
+    g.ellipse(ox + 6.5, 18 + dy, 10.2, 4.0, 'b');
+    g.ellipse(ox + 7, 17 + dy, 8.6, 2.6, 'm');
+    g.line(ox - 4, 15 + dy, ox + 11, 16 + dy, 'L');
+    g.line(ox - 2, 14 + dy, ox + 9, 15 + dy, 'X');
+    for (let f = 0; f < 6; f++) {
+      g.rect(ox - 5 + f * 2, 21 + dy + (f % 2), 2, 5, 'S');
+      g.set(ox - 5 + f * 2, 21 + dy, 'b');
+      g.set(ox - 4 + f * 2, 20 + dy, 'L');
+    }
+    // Right sweeping royal silver-slate wing
+    g.ellipse(ox + 37, 19 + dy, 11.4, 5.2, 'S');
+    g.ellipse(ox + 36.5, 18 + dy, 10.2, 4.0, 'b');
+    g.ellipse(ox + 36, 17 + dy, 8.6, 2.6, 'm');
+    g.line(ox + 30, 16 + dy, ox + 47, 15 + dy, 'L');
+    g.line(ox + 32, 15 + dy, ox + 45, 14 + dy, 'X');
+    for (let f = 0; f < 6; f++) {
+      g.rect(ox + 36 + f * 2, 21 + dy + (f % 2), 2, 5, 'S');
+      g.set(ox + 36 + f * 2, 21 + dy, 'b');
+      g.set(ox + 37 + f * 2, 20 + dy, 'L');
+    }
+  }
+
+  // Standing Sovereign poses: idle_1, idle_2, happy, clatter_1, clatter_2, wings, eat
+  drawLegs(ox + 15 + dx, ox + 22 + dx, 31);
+
+  // Flowing royal tail feathers bottom-left
+  g.line(ox + 8 + dx, 28 + dy, ox + 3 + dx, 33 + dy, 'S', 2);
+  g.line(ox + 9 + dx, 28 + dy, ox + 5 + dx, 32 + dy, 'b');
+  g.set(ox + 5 + dx, 31 + dy, 'L');
+
+  // Majestic broad chest & royal silver-slate mantle
+  g.ellipse(ox + 16 + dx, 24 + dy, 8.8, 9.4, 'S');
+  g.ellipse(ox + 16.8 + dx, 23.4 + dy, 8.0, 8.8, 'b');
+  g.ellipse(ox + 17.8 + dx, 22.8 + dy, 6.8, 8.0, 'm');
+  g.ellipse(ox + 20.4 + dx, 23.2 + dy, 4.8, 6.6, 'L');
+  g.ellipse(ox + 21.6 + dx, 23.2 + dy, 3.0, 5.4, 'X');
+  g.ellipse(ox + 22.2 + dx, 22 + dy, 1.5, 3.4, 'W');
+
+  // Regal silver-gold shoulder plumage accent
+  g.line(ox + 14 + dx, 18 + dy, ox + 21 + dx, 18 + dy, 'L');
+  g.set(ox + 19 + dx, 18 + dy, 'X');
+
+  if (!isWings) {
+    if (pose === 'happy') {
+      g.ellipse(ox + 8, 21.5 + dy, 5.4, 3.8, 'S');
+      g.ellipse(ox + 8.8, 20.8 + dy, 4.6, 3.0, 'b');
+      g.ellipse(ox + 9.6, 20 + dy, 3.4, 2.2, 'L');
+      g.set(ox + 7, 20 + dy, 'X');
+      g.set(ox + 10, 19 + dy, 'X');
+    } else {
+      g.ellipse(ox + 12.6 + dx, 24.5 + dy, 5.6, 6.8, 'S');
+      g.ellipse(ox + 13 + dx, 23.8 + dy, 4.8, 6.0, 'b');
+      g.ellipse(ox + 13.4 + dx, 23 + dy, 3.8, 4.8, 'm');
+      // Silver-edged 16-bit feather scallops!
+      for (let row = 0; row < 4; row++) {
+        const fy = 20 + row * 2 + dy;
+        g.set(ox + 10 + dx, fy, 'L');
+        g.set(ox + 12 + dx, fy + 1, 'X');
+        g.set(ox + 14 + dx, fy, 'L');
+        g.set(ox + 11 + dx, fy + 1, 'S');
+      }
+    }
+  }
+
+  // Noble stately head with silver crown sheen
+  g.ellipse(ox + 17.5 + dx, 12.8 + dy, 6.8, 6.2, 'b');
+  g.ellipse(ox + 18 + dx, 12 + dy, 5.8, 5.4, 'm');
+  g.ellipse(ox + 18.2 + dx, 10.4 + dy, 4.6, 3.5, 'L');
+  g.ellipse(ox + 17.8 + dx, 8.8 + dy, 3.0, 1.8, 'X');
+
+  // Long dramatic sweeping 4-plume royal crest with sunlit silver-gold tip!
+  g.line(ox + 12 + dx, 9 + dy, ox + 6 + dx, 3 + dy, 'S');
+  g.line(ox + 13 + dx, 8 + dy, ox + 8 + dx, 1 + dy, 'b');
+  g.line(ox + 14 + dx, 8 + dy, ox + 10 + dx, 1 + dy, 'm');
+  g.line(ox + 15 + dx, 7 + dy, ox + 13 + dx, 2 + dy, 'L');
+  g.line(ox + 16 + dx, 7 + dy, ox + 15 + dx, 3 + dy, 'X');
+  g.set(ox + 8 + dx, 1 + dy, 'X');
+  g.set(ox + 10 + dx, 1 + dy, 'Y'); // subtle royal golden crest gleam
+
+  // Gleaming luminous golden eyes
+  if (pose === 'happy') {
+    g.set(ox + 18, 12 + dy, 'K');
+    g.set(ox + 19, 11 + dy, 'K');
+    g.set(ox + 20, 11 + dy, 'K');
+    g.set(ox + 21, 11 + dy, 'K');
+    g.set(ox + 22, 12 + dy, 'K');
+    g.rect(ox + 18, 13 + dy, 4, 2, 'i');
+    g.set(ox + 19, 13 + dy, 'I');
+  } else {
+    g.rect(ox + 18 + dx, 9 + dy, 5, 1, 'S');
+    g.rect(ox + 18 + dx, 10 + dy, 4, 3, 'Y');
+    g.set(ox + 18 + dx, 10 + dy, 'W'); // luminous gleam
+    g.set(ox + 19 + dx, 10 + dy, 'W');
+    g.set(ox + 21 + dx, 12 + dy, 'o');
+    g.set(ox + 21 + dx, 11 + dy, 'y');
+    g.set(ox + 20 + dx, 11 + dy, 'K');
+    g.set(ox + 20 + dx, 12 + dy, 'K');
+    if (pose === 'clatter_1' || pose === 'clatter_2' || pose === 'eat' || isWings) {
+      g.rect(ox + 18 + dx, 13 + dy, 4, 2, 'i');
+      g.set(ox + 19 + dx, 13 + dy, 'I');
+    }
+  }
+
+  // Massive sculpted clog-beak with warm golden-cream sunlit rim highlight!
+  if (pose === 'clatter_1' || pose === 'eat') {
+    const eatLift = pose === 'eat' ? -1 : 0;
+    g.rect(ox + 23, 6 + dy + eatLift, 16, 5, 'c');
+    g.rect(ox + 23, 6 + dy + eatLift, 15, 2, 'C');
+    g.rect(ox + 25, 6 + dy + eatLift, 11, 1, 'v');
+    g.set(ox + 29, 6 + dy + eatLift, 'Y');
+    g.set(ox + 27, 8 + dy + eatLift, 'V');
+    g.set(ox + 33, 8 + dy + eatLift, 'V');
+    g.rect(ox + 23, 10 + dy + eatLift, 15, 1, 'd');
+    g.rect(ox + 38, 7 + dy + eatLift, 2, 5, 'C');
+    g.rect(ox + 39, 9 + dy + eatLift, 1, 4, 'd');
+    g.rect(ox + 23, 11 + dy + eatLift, 12, 4 - eatLift, 'r');
+    g.rect(ox + 24, 12 + dy + eatLift, 10, 2, 'R');
+    g.rect(ox + 25, 13 + dy + eatLift, 7, 1, 'i');
+    g.rect(ox + 23, 15 + dy, 14, 3, 't');
+    g.rect(ox + 23, 15 + dy, 13, 1, 'd');
+    g.rect(ox + 25, 17 + dy, 11, 1, 'c');
+  } else {
+    const bx = ox + 23 + dx;
+    g.rect(bx, 10 + dy, 16, 6, 'c');
+    g.rect(bx, 9 + dy, 14, 2, 'C');
+    g.rect(bx + 2, 9 + dy, 11, 1, 'v');
+    g.rect(bx + 5, 9 + dy, 5, 1, 'Y'); // warm golden rim sheen
+    g.rect(bx, 11 + dy, 15, 2, 'C');
+    g.set(bx + 3, 12 + dy, 'V');
+    g.set(bx + 8, 13 + dy, 'V');
+    g.set(bx + 12, 12 + dy, 'V');
+    g.set(bx + 6, 13 + dy, 't');
+    g.rect(bx, 15 + dy, 15, 1, 'd');
+    g.rect(bx, 16 + dy, 14, 3, 't');
+    g.rect(bx + 1, 16 + dy, 12, 1, 'c');
+    g.rect(bx + 2, 18 + dy, 10, 1, 'd');
+    // Prominent hooked prehistoric nail
+    g.rect(bx + 15, 11 + dy, 2, 7, 'C');
+    g.rect(bx + 16, 12 + dy, 2, 8, 'c');
+    g.rect(bx + 16, 18 + dy, 2, 3, 'd');
+    g.set(bx + 15, 19 + dy, 't');
+    if (pose === 'clatter_2') {
+      g.set(bx + 18, 14 + dy, 'W');
+      g.set(bx + 18, 15 + dy, 'Y');
+      g.set(bx + 17, 15 + dy, 'W');
     }
   }
 
@@ -1128,7 +1560,117 @@ function makeReed(side) {
   return g.toRows();
 }
 
+function makeFrogHop() {
+  const g = createPixelGrid(18, 14);
+  // Kicked-back hind leg mid-hop
+  g.line(3, 11, 7, 8, '1', 2);
+  g.line(4, 10, 7, 8, '2');
+  g.set(2, 11, '1');
+  g.set(2, 12, '1');
+  // Plump emerald frog body
+  g.ellipse(10, 7.2, 5.2, 3.4, '1');
+  g.ellipse(10.3, 6.6, 4.5, 2.8, '2');
+  g.ellipse(10.5, 5.8, 3.4, 1.8, '3');
+  // Pale belly rim & cute spots
+  g.rect(8, 9, 5, 1, 'f');
+  g.set(8, 6, '1');
+  g.set(10, 7, '1');
+  // Front reaching leg
+  g.line(13, 9, 15, 11, '2');
+  g.set(16, 11, '1');
+  // Big golden frog eye on brow
+  g.rect(12, 3, 3, 3, '2');
+  g.rect(13, 3, 2, 2, 'Y');
+  g.set(14, 4, 'K');
+  g.set(13, 3, 'W');
+  g.outline('k');
+  return g.toRows();
+}
+
+function makeStormCloud() {
+  const g = createPixelGrid(28, 20);
+  // Brooding dark indigo/violet thundercloud puffs
+  g.ellipse(9, 8.5, 6.2, 4.5, '4');
+  g.ellipse(15, 7, 7.2, 5.4, '4');
+  g.ellipse(21, 9, 5.4, 4.0, '4');
+  g.ellipse(9.5, 7.8, 5.2, 3.6, '5');
+  g.ellipse(15, 6.4, 6.2, 4.4, '5');
+  g.ellipse(20.5, 8.2, 4.4, 3.2, '5');
+  // Violet top highlight rim
+  g.ellipse(14.5, 4.8, 4.5, 2.0, '6');
+  g.ellipse(9.5, 6.2, 3.0, 1.4, '6');
+  // Dark flat storm underbelly
+  g.rect(5, 10, 19, 3, '4');
+  // Crackling pixel lightning bolt underneath!
+  g.line(14, 12, 11, 15, 'Y');
+  g.line(11, 15, 15, 15, 'W');
+  g.line(15, 15, 12, 18, 'Y');
+  g.set(13, 13, 'W');
+  g.set(14, 16, 'y');
+  g.set(12, 18, 'o');
+  g.outline('k');
+  return g.toRows();
+}
+
+function makeThoughtBubble(kind) {
+  const g = createPixelGrid(24, 20);
+  // Creamy cloud thought bubble
+  g.ellipse(12, 7.5, 9.6, 5.8, 'E');
+  g.ellipse(12, 7.0, 8.8, 5.0, 'f');
+  g.ellipse(11.5, 5.8, 7.2, 3.2, 'W');
+  // Trailing small thought dots bottom-left/center
+  g.rect(10, 14, 3, 2, 'f');
+  g.rect(8, 17, 2, 2, 'E');
+
+  if (kind === 'fish') {
+    // Tiny cute blue-green lungfish inside bubble
+    g.rect(9, 6, 7, 4, 'U');
+    g.rect(10, 6, 5, 2, 'q');
+    g.rect(7, 6, 2, 1, 'Z');
+    g.rect(7, 9, 2, 1, 'Z');
+    g.set(8, 7, 'Z');
+    g.set(8, 8, 'Z');
+    g.set(14, 7, 'K');
+    g.set(11, 6, 'x');
+  } else if (kind === 'clean') {
+    // Sparkling cyan water droplet + tiny gold sparkle
+    g.set(11, 4, 'U');
+    g.rect(10, 5, 3, 2, 'U');
+    g.rect(9, 7, 5, 3, 'U');
+    g.rect(10, 6, 2, 3, 'x');
+    g.set(10, 6, 'W');
+    g.rect(15, 5, 1, 3, 'y');
+    g.rect(14, 6, 3, 1, 'y');
+    g.set(15, 6, 'Y');
+  } else if (kind === 'zzz') {
+    // Sleepy cyan pixel Zz inside bubble
+    g.rect(7, 7, 4, 1, 'u');
+    g.set(9, 8, 'u');
+    g.set(8, 9, 'u');
+    g.rect(7, 10, 4, 1, 'u');
+    g.rect(12, 4, 5, 1, 'U');
+    g.set(15, 5, 'U');
+    g.set(14, 6, 'U');
+    g.set(13, 7, 'U');
+    g.rect(12, 8, 5, 1, 'U');
+  }
+
+  g.outline('k');
+  return g.toRows();
+}
+
 const SMALL_PROPS = {
+  feather: [
+    '......kk.',
+    '.....kLLk',
+    '....kLXXk',
+    '...kmbLLk',
+    '..ksmbLk.',
+    '.ksbmk...',
+    '.kskk....',
+    'kdk......',
+    '.k.......',
+  ],
   dragonfly_1: [
     '..kk...kk..',
     '.kxxk.kxxk.',
@@ -1543,20 +2085,25 @@ const SPRITES = {
   egg_crack_2: makeEgg('crack_2'),
   nest: makeNest(),
 
-  // Stage 1 (32x32 fluffy chick)
+  // Stage 1 (32x32 fluffy chick + 38x32 wings)
   chick_idle_1: makeChick('idle_1'),
   chick_idle_2: makeChick('idle_2'),
   chick_happy: makeChick('happy'),
   chick_sleep: makeChick('sleep'),
+  chick_wings: makeChick('wings'),
+  chick_eat: makeChick('eat'),
 
-  // Stage 2 (36x38 lanky juvenile shoebill)
+  // Stage 2 (36x38 lanky juvenile shoebill + 46x38 wings)
   juvenile_idle_1: makeJuvenile('idle_1'),
   juvenile_idle_2: makeJuvenile('idle_2'),
   juvenile_bow: makeJuvenile('bow'),
   juvenile_clatter: makeJuvenile('clatter'),
   juvenile_sleep: makeJuvenile('sleep'),
+  juvenile_wings: makeJuvenile('wings'),
+  juvenile_preen: makeJuvenile('preen'),
+  juvenile_eat: makeJuvenile('eat'),
 
-  // Stage 3 (42x42 majestic adult Balaeniceps rex)
+  // Stage 3 (42x42 majestic adult Balaeniceps rex + 52x42 wings)
   adult_idle_1: makeAdult('idle_1'),
   adult_idle_2: makeAdult('idle_2'),
   adult_bow: makeAdult('bow'),
@@ -1564,6 +2111,21 @@ const SPRITES = {
   adult_clatter_2: makeAdult('clatter_2'),
   adult_happy: makeAdult('happy'),
   adult_sleep: makeAdult('sleep'),
+  adult_wings: makeAdult('wings'),
+  adult_preen: makeAdult('preen'),
+  adult_eat: makeAdult('eat'),
+
+  // Stage 4 (44x44 regal elder Soberano + 56x44 wings)
+  sovereign_idle_1: makeSovereign('idle_1'),
+  sovereign_idle_2: makeSovereign('idle_2'),
+  sovereign_bow: makeSovereign('bow'),
+  sovereign_clatter_1: makeSovereign('clatter_1'),
+  sovereign_clatter_2: makeSovereign('clatter_2'),
+  sovereign_happy: makeSovereign('happy'),
+  sovereign_sleep: makeSovereign('sleep'),
+  sovereign_wings: makeSovereign('wings'),
+  sovereign_preen: makeSovereign('preen'),
+  sovereign_eat: makeSovereign('eat'),
 
   // Hats (16x12)
   ...HATS_16,
@@ -1571,12 +2133,17 @@ const SPRITES = {
   // Props & Environment
   fish_lung: makeLungfish(false),
   fish_golden: makeLungfish(true),
+  frog_hop: makeFrogHop(),
+  cloud_storm: makeStormCloud(),
   twig: makeTwig(),
   algae: makeAlgae(),
   lilypad: makeLilypad(),
   lantern: makeLantern(),
   reed_left: makeReed('left'),
   reed_right: makeReed('right'),
+  thought_fish: makeThoughtBubble('fish'),
+  thought_clean: makeThoughtBubble('clean'),
+  thought_zzz: makeThoughtBubble('zzz'),
   ...SMALL_PROPS,
 
   // 15 HUD & Field Journal Icons (16x16)

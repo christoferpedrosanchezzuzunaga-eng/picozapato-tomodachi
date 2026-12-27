@@ -1223,8 +1223,25 @@ export function createAudio(store) {
     });
   }
 
-  function playEvolve() {
+  function playEvolve(stage) {
     withSfx((ac, now) => {
+      if (stage === 4) {
+        // Extra-majestic royal fanfare for Stage 4 Soberano ascension
+        duckBgm(0.18, 1.8, 0.95);
+        playBass(ac, sfxGain, 41, now, 1.6, 0.85);
+        playPad(ac, sfxGain, [53, 57, 60, 64, 67], now + 0.08, 1.55, 0.62);
+        const royalNotes = [65, 69, 72, 76, 79, 81, 84, 88, 89];
+        royalNotes.forEach((midi, idx) => {
+          const t = now + idx * 0.082;
+          const isLast = idx === royalNotes.length - 1;
+          playRhodes(ac, sfxGain, midi, t, isLast ? 0.95 : 0.28, 0.82);
+          playCelesta(ac, sfxGain, midi + 12, t + 0.015, isLast ? 1.1 : 0.28, 0.62);
+        });
+        playFlute(ac, sfxGain, 84, now + 0.52, 0.36, 0.82);
+        playFlute(ac, sfxGain, 89, now + 0.72, 0.9, 0.9);
+        return;
+      }
+
       duckBgm(0.22, 1.35, 0.85);
       // Heroic warm SNES RPG evolution fanfare
       const notes = [65, 69, 72, 76, 79, 81, 84];
@@ -1328,6 +1345,76 @@ export function createAudio(store) {
     });
   }
 
+  function playWingFlap() {
+    withSfx((ac, now) => {
+      // Airy filtered noise wingbeat swoosh
+      if (noiseBuffer && sfxGain) {
+        const src = ac.createBufferSource();
+        src.buffer = noiseBuffer;
+        const bp = ac.createBiquadFilter();
+        bp.type = 'bandpass';
+        bp.frequency.setValueAtTime(380, now);
+        bp.frequency.exponentialRampToValueAtTime(980, now + 0.09);
+        bp.frequency.exponentialRampToValueAtTime(420, now + 0.21);
+        bp.Q.setValueAtTime(1.6, now);
+
+        const env = ac.createGain();
+        env.gain.setValueAtTime(0.0001, now);
+        env.gain.linearRampToValueAtTime(0.16, now + 0.05);
+        env.gain.exponentialRampToValueAtTime(0.0001, now + 0.22);
+
+        src.connect(bp);
+        bp.connect(env);
+        env.connect(sfxGain);
+        src.start(now);
+        src.stop(now + 0.24);
+      }
+
+      // Gentle open-fifth harp shimmer (F4 -> C5 -> F5)
+      playRhodes(ac, sfxGain, 65, now + 0.02, 0.24, 0.58);
+      playRhodes(ac, sfxGain, 72, now + 0.075, 0.26, 0.56);
+      playCelesta(ac, sfxGain, 77, now + 0.13, 0.22, 0.36);
+    });
+  }
+
+  function playPreen() {
+    withSfx((ac, now) => {
+      // Soft cozy double feather rustle + delicate celesta grace
+      sfxNoiseBurst(ac, {
+        start: now,
+        duration: 0.055,
+        filterType: 'bandpass',
+        freq: 2150,
+        q: 2.2,
+        gain: 0.065,
+      });
+      sfxNoiseBurst(ac, {
+        start: now + 0.095,
+        duration: 0.06,
+        filterType: 'bandpass',
+        freq: 2550,
+        q: 2.4,
+        gain: 0.055,
+      });
+      playCelesta(ac, sfxGain, 81, now + 0.05, 0.14, 0.28);
+      playCelesta(ac, sfxGain, 84, now + 0.13, 0.16, 0.26);
+    });
+  }
+
+  function playPerfect() {
+    withSfx((ac, now) => {
+      // Sparkling Maj9 bell chime (F5 -> A5 -> C6 -> E6 -> G6)
+      const sparkle = [77, 81, 84, 88, 91];
+      sparkle.forEach((midi, idx) => {
+        const t = now + idx * 0.04;
+        playCelesta(ac, sfxGain, midi, t, 0.32, 0.72);
+        if (idx === 0 || idx === 2) {
+          playRhodes(ac, sfxGain, midi - 12, t, 0.28, 0.5);
+        }
+      });
+    });
+  }
+
   return {
     unlock,
     playTap,
@@ -1342,6 +1429,9 @@ export function createAudio(store) {
     playCatch,
     playMiss,
     playDrum,
+    playWingFlap,
+    playPreen,
+    playPerfect,
     setMusicMood,
     syncWithState,
     getMusicTrackInfo,

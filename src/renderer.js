@@ -230,17 +230,22 @@ const TIME_PALETTES = {
   },
 };
 
-// Exact head crown anchors (in sprite-pixel units before scale=3 & flipX) for 16-bit sprites
+// Exact head crown anchors (in sprite-pixel units before scale=3 & flipX) for all 16-bit sprites
 const HAT_ANCHORS = {
   chick_idle_1: { cx: 14.5, topY: 6.2 },
   chick_idle_2: { cx: 14.5, topY: 7.2 },
   chick_happy: { cx: 14.5, topY: 5.2 },
   chick_sleep: { cx: 15, topY: 13.8 },
+  chick_wings: { cx: 17.5, topY: 5.2 },
+  chick_eat: { cx: 14.5, topY: 6.2 },
   juvenile_idle_1: { cx: 16, topY: 6.2 },
   juvenile_idle_2: { cx: 16, topY: 7.2 },
   juvenile_bow: { cx: 19.5, topY: 12.2 },
   juvenile_clatter: { cx: 16, topY: 6.2 },
   juvenile_sleep: { cx: 18.5, topY: 12.2 },
+  juvenile_wings: { cx: 21, topY: 5.2 },
+  juvenile_preen: { cx: 16.5, topY: 8.8 },
+  juvenile_eat: { cx: 16, topY: 6.2 },
   adult_idle_1: { cx: 17, topY: 6.2 },
   adult_idle_2: { cx: 17, topY: 7.2 },
   adult_bow: { cx: 22.5, topY: 13.2 },
@@ -248,6 +253,19 @@ const HAT_ANCHORS = {
   adult_clatter_2: { cx: 18, topY: 6.2 },
   adult_happy: { cx: 17, topY: 5.2 },
   adult_sleep: { cx: 20.5, topY: 13.5 },
+  adult_wings: { cx: 22, topY: 5.2 },
+  adult_preen: { cx: 18, topY: 8.8 },
+  adult_eat: { cx: 17, topY: 6.2 },
+  sovereign_idle_1: { cx: 18, topY: 6.8 },
+  sovereign_idle_2: { cx: 18, topY: 7.8 },
+  sovereign_bow: { cx: 23.5, topY: 13.8 },
+  sovereign_clatter_1: { cx: 18, topY: 6.8 },
+  sovereign_clatter_2: { cx: 19, topY: 6.8 },
+  sovereign_happy: { cx: 18, topY: 5.8 },
+  sovereign_sleep: { cx: 21.5, topY: 14.0 },
+  sovereign_wings: { cx: 24, topY: 5.8 },
+  sovereign_preen: { cx: 19, topY: 9.0 },
+  sovereign_eat: { cx: 18, topY: 6.8 },
 };
 
 // Exact eye boxes (in sprite-pixel units) for periodic cute blink on idle poses
@@ -258,6 +276,8 @@ const EYE_BLINK_BOXES = {
   juvenile_idle_2: { x: 16, y: 11, w: 4, h: 3, lid: PALETTE.slateMid },
   adult_idle_1: { x: 17, y: 10, w: 4, h: 3, lid: PALETTE.slateMid },
   adult_idle_2: { x: 17, y: 11, w: 4, h: 3, lid: PALETTE.slateMid },
+  sovereign_idle_1: { x: 18, y: 10, w: 4, h: 3, lid: PALETTE.slateMid },
+  sovereign_idle_2: { x: 18, y: 11, w: 4, h: 3, lid: PALETTE.slateMid },
 };
 
 const ALGAE_SLOTS = [
@@ -425,9 +445,12 @@ export function createSwampRenderer(canvas, store, audio, callbacks = {}) {
   let waterSplash = null; // { x, y, t, duration }
   let nextSplashAt = 3.2;
 
-  // Interactive & character animation state
+  // Interactive & living autonomous pet state machine
   let facingLeft = false;
-  let nextTurnAt = 5.5;
+  let petOffsetX = 0; // Strolls smoothly across [-18, +18] on mossy island (Stages 1-4)
+  let autoBehavior = null; // { kind: 'walk'|'wings'|'preen'|'look'|'spontaneous_bow'|'drowsy', t, duration, targetX, droppedFeather }
+  let nextBehaviorAt = 4.2;
+  let nextEggSparkleAt = 2.0;
   let nextZzzAt = 0;
   let nextBlinkAt = 3.8;
   let blinkUntil = 0;
@@ -437,6 +460,7 @@ export function createSwampRenderer(canvas, store, audio, callbacks = {}) {
   let actionAnim = null;
   const particles = [];
   const rings = [];
+  const windStreaks = [];
   const floatingTexts = [];
   let tossedFish = null;
   let cleanWave = null;
@@ -498,6 +522,20 @@ export function createSwampRenderer(canvas, store, audio, callbacks = {}) {
   }
 
   function spawnFloatingText(text, x, y, color = '#fff5cc', duration = 1.4) {
+    // Prevent rapid-tap floating labels from ever colliding:
+    // keep at most 1 prior banner on screen and guarantee >= 22px vertical separation (2x font is ~17px tall)
+    while (floatingTexts.length >= 2) {
+      floatingTexts.shift();
+    }
+    if (floatingTexts.length === 1) {
+      const prev = floatingTexts[0];
+      if (Math.abs(prev.y - y) < 22) {
+        prev.y = Math.min(prev.y, y - 22);
+      }
+      if (prev.y < 18) {
+        floatingTexts.shift();
+      }
+    }
     floatingTexts.push({
       text,
       x,
@@ -510,10 +548,30 @@ export function createSwampRenderer(canvas, store, audio, callbacks = {}) {
   }
 
   function getPetCenter(stage) {
+    const cx = Math.round(120 + (stage >= 1 ? petOffsetX : 0));
     if (stage === 0) return { x: 120, y: 184 };
-    if (stage === 1) return { x: 120, y: 176 };
-    if (stage === 2) return { x: 120, y: 168 };
-    return { x: 120, y: 164 };
+    if (stage === 1) return { x: cx, y: 176 };
+    if (stage === 2) return { x: cx, y: 168 };
+    if (stage === 3) return { x: cx, y: 164 };
+    return { x: cx, y: 160 };
+  }
+
+  function spawnDriftingFeathers(cx, cy, count = 2) {
+    for (let i = 0; i < count; i++) {
+      particles.push({
+        kind: 'feather',
+        spriteKey: 'feather',
+        x: cx + (Math.random() - 0.5) * 38,
+        y: cy + (Math.random() - 0.5) * 18,
+        vx: (Math.random() - 0.5) * 14,
+        vy: 8 + Math.random() * 6,
+        phase: Math.random() * Math.PI * 2,
+        life: 1.55 + Math.random() * 0.5,
+        maxLife: 2.0,
+        scale: 1,
+        gravity: 0,
+      });
+    }
   }
 
   function triggerEffect(type, payload = {}) {
@@ -563,6 +621,7 @@ export function createSwampRenderer(canvas, store, audio, callbacks = {}) {
 
       case 'feed': {
         facingLeft = false;
+        autoBehavior = null;
         const fishKey = payload.golden ? 'fish_golden' : 'fish_lung';
         tossedFish = {
           spriteKey: fishKey,
@@ -570,15 +629,16 @@ export function createSwampRenderer(canvas, store, audio, callbacks = {}) {
           duration: 0.48,
           startX: 24,
           startY: 254,
-          targetX: stage === 1 ? 142 : stage === 2 ? 150 : 158,
-          targetY: stage === 1 ? 166 : stage === 2 ? 152 : 144,
+          targetX: center.x + (stage === 1 ? 22 : stage === 2 ? 30 : stage === 3 ? 38 : 42),
+          targetY: stage === 1 ? 166 : stage === 2 ? 152 : stage === 3 ? 144 : 140,
         };
-        actionAnim = { type: 'feed', t: 0, duration: 1.2 };
+        actionAnim = { type: 'feed', t: 0, duration: 1.25 };
         break;
       }
 
       case 'bow': {
         facingLeft = false;
+        autoBehavior = null;
         actionAnim = { type: stage === 0 ? 'wobble' : 'bow', t: 0, duration: 1.2 };
         for (let i = 0; i < 5; i++) {
           spawnSpriteParticle(
@@ -607,7 +667,7 @@ export function createSwampRenderer(canvas, store, audio, callbacks = {}) {
         spawnFloatingText(
           payload.text || (stage === 0 ? '¡HOLA HUEVO!' : '¡REVERENCIA!'),
           120,
-          86,
+          84,
           '#ffb8c8'
         );
         break;
@@ -615,9 +675,10 @@ export function createSwampRenderer(canvas, store, audio, callbacks = {}) {
 
       case 'clatter': {
         facingLeft = false;
+        autoBehavior = null;
         actionAnim = { type: 'clatter', t: 0, duration: 1.0 };
-        const beakX = stage === 1 ? 152 : stage === 2 ? 164 : 178;
-        const beakY = stage === 1 ? 164 : stage === 2 ? 148 : 144;
+        const beakX = center.x + (stage === 1 ? 32 : stage === 2 ? 44 : stage === 3 ? 56 : 62);
+        const beakY = stage === 1 ? 164 : stage === 2 ? 148 : stage === 3 ? 144 : 140;
         for (let i = 0; i < 4; i++) {
           rings.push({
             x: beakX,
@@ -654,7 +715,65 @@ export function createSwampRenderer(canvas, store, audio, callbacks = {}) {
             30
           );
         }
-        spawnFloatingText(payload.text || '¡CLAC-CLAC!', 122, 82, '#ffe882');
+        spawnFloatingText(payload.text || '¡CLAC-CLAC!', 122, 80, '#ffe882');
+        break;
+      }
+
+      case 'wings': {
+        autoBehavior = null;
+        actionAnim = { type: stage === 0 ? 'wobble' : 'wings', t: 0, duration: 1.25 };
+        // Expanding wind gusts around outstretched wingspan
+        for (let i = 0; i < 6; i++) {
+          const dir = i % 2 === 0 ? -1 : 1;
+          windStreaks.push({
+            x: center.x + dir * (24 + Math.random() * 14),
+            y: center.y - 16 + (i * 8),
+            vx: dir * (38 + Math.random() * 24),
+            len: 10 + (i % 3) * 5,
+            t: 0,
+            duration: 0.65,
+            color: stage >= 4 ? '#eef5fa' : '#d8f0ee',
+          });
+        }
+        spawnDriftingFeathers(center.x, center.y - 12, stage >= 4 ? 4 : 3);
+        for (let i = 0; i < 5; i++) {
+          spawnSpriteParticle(
+            'sparkle',
+            center.x - 36 + i * 18,
+            center.y - 32 - (i % 2) * 8,
+            (Math.random() - 0.5) * 18,
+            -18 - Math.random() * 14,
+            0.85,
+            1,
+            0
+          );
+        }
+        spawnFloatingText(
+          payload.text || (stage >= 4 ? '¡ENVERGADURA!' : '¡ALAS AL VIENTO!'),
+          120,
+          78,
+          stage >= 4 ? '#ffe882' : '#d6f2f0'
+        );
+        break;
+      }
+
+      case 'preen': {
+        autoBehavior = null;
+        actionAnim = { type: stage === 0 ? 'wobble' : 'preen', t: 0, duration: 1.25 };
+        spawnDriftingFeathers(center.x - 8, center.y - 10, 3);
+        for (let i = 0; i < 5; i++) {
+          spawnSpriteParticle(
+            'sparkle',
+            center.x - 22 + i * 11,
+            center.y - 24 + (i % 2) * 10,
+            (Math.random() - 0.5) * 14,
+            -16 - Math.random() * 12,
+            0.9,
+            1,
+            0
+          );
+        }
+        spawnFloatingText(payload.text || '¡ACICALADO!', 120, 84, '#e3ecf0');
         break;
       }
 
@@ -862,6 +981,8 @@ export function createSwampRenderer(canvas, store, audio, callbacks = {}) {
         lastEffectStamp.warm !== beforeStamp.warm ||
         lastEffectStamp.bow !== beforeStamp.bow ||
         lastEffectStamp.clatter !== beforeStamp.clatter ||
+        lastEffectStamp.wings !== beforeStamp.wings ||
+        lastEffectStamp.preen !== beforeStamp.preen ||
         lastEffectStamp.hatch !== beforeStamp.hatch;
 
       if (!triggeredByCallback) {
@@ -943,15 +1064,92 @@ export function createSwampRenderer(canvas, store, audio, callbacks = {}) {
       };
     }
 
-    // Idle turn & cute periodic eye-blink
-    if (state.stage >= 1 && !state.sleeping && !actionAnim) {
-      if (elapsed >= nextTurnAt) {
-        facingLeft = Math.random() < 0.35;
-        nextTurnAt = elapsed + 4.8 + Math.random() * 5.0;
+    // Progressive Egg Life (Stage 0): gentle golden crack sparkles as progress nears hatch
+    if (state.stage === 0) {
+      petOffsetX = 0;
+      autoBehavior = null;
+      const prog = state.stageProgress ?? 0;
+      if (prog >= 35 && elapsed >= nextEggSparkleAt) {
+        nextEggSparkleAt = elapsed + (prog >= 70 ? 1.15 : 2.2);
+        spawnSpriteParticle(
+          'sparkle',
+          115 + (Math.random() - 0.5) * 28,
+          176 + (Math.random() - 0.5) * 16,
+          (Math.random() - 0.5) * 14,
+          -16 - Math.random() * 14,
+          0.75,
+          1,
+          0
+        );
       }
+    }
+
+    // Autonomous Living Pet State Machine (Stages 1-4 when awake & no manual actionAnim)
+    if (state.stage >= 1 && !state.sleeping && !actionAnim) {
       if (elapsed >= nextBlinkAt) {
         blinkUntil = elapsed + 0.14;
         nextBlinkAt = elapsed + 3.4 + Math.random() * 2.6;
+      }
+
+      if (autoBehavior) {
+        autoBehavior.t += dt;
+        if (autoBehavior.kind === 'walk') {
+          const diff = autoBehavior.targetX - petOffsetX;
+          const step = 12 * dt;
+          if (Math.abs(diff) <= step) {
+            petOffsetX = autoBehavior.targetX;
+            autoBehavior = null;
+            nextBehaviorAt = elapsed + 4.0 + Math.random() * 3.0;
+          } else {
+            petOffsetX += Math.sign(diff) * step;
+            facingLeft = diff < 0;
+          }
+        } else {
+          if (autoBehavior.kind === 'preen' && !autoBehavior.droppedFeather && autoBehavior.t > 0.45) {
+            autoBehavior.droppedFeather = true;
+            const c = getPetCenter(state.stage);
+            spawnDriftingFeathers(c.x, c.y - 10, 2);
+          }
+          if (autoBehavior.kind === 'spontaneous_bow' && !autoBehavior.droppedHeart && autoBehavior.t > 0.25) {
+            autoBehavior.droppedHeart = true;
+            const c = getPetCenter(state.stage);
+            spawnSpriteParticle('heart', c.x - 4, c.y - 38, (Math.random() - 0.5) * 10, -22, 0.95, 1, 0);
+          }
+          if (autoBehavior.t >= autoBehavior.duration) {
+            if (autoBehavior.kind === 'look') facingLeft = !facingLeft;
+            autoBehavior = null;
+            nextBehaviorAt = elapsed + 4.0 + Math.random() * 3.0;
+          }
+        }
+      } else if (elapsed >= nextBehaviorAt) {
+        const energy = state.stats?.energy ?? 80;
+        const roll = Math.random();
+        if (energy < 35 && roll < 0.48) {
+          autoBehavior = { kind: 'drowsy', t: 0, duration: 1.5 };
+        } else if (roll < 0.34) {
+          // Gentle stroll across the mossy island (Stage 1 stays closer to nest center)
+          const maxRange = state.stage === 1 ? 8 : 18;
+          let targetX = Math.round((Math.random() * 2 - 1) * maxRange);
+          if (Math.abs(targetX - petOffsetX) < 6) {
+            targetX = petOffsetX > 0 ? -maxRange + 2 : maxRange - 2;
+          }
+          autoBehavior = { kind: 'walk', t: 0, duration: 3.0, targetX };
+        } else if (roll < 0.54) {
+          autoBehavior = { kind: 'wings', t: 0, duration: 1.15 };
+        } else if (roll < 0.74) {
+          autoBehavior = { kind: 'preen', t: 0, duration: 1.35, droppedFeather: false };
+        } else if (roll < 0.88) {
+          facingLeft = !facingLeft;
+          autoBehavior = { kind: 'look', t: 0, duration: 1.2 };
+        } else {
+          autoBehavior = { kind: 'spontaneous_bow', t: 0, duration: 1.05, droppedHeart: false };
+        }
+      }
+    } else if (state.sleeping) {
+      autoBehavior = null;
+      // Drift smoothly toward island center while resting
+      if (Math.abs(petOffsetX) > 0.5) {
+        petOffsetX *= Math.max(0, 1 - dt * 2.5);
       }
     }
 
@@ -1039,6 +1237,13 @@ export function createSwampRenderer(canvas, store, audio, callbacks = {}) {
       if (r.t >= r.duration) rings.splice(i, 1);
     }
 
+    for (let i = windStreaks.length - 1; i >= 0; i--) {
+      const ws = windStreaks[i];
+      ws.t += dt;
+      ws.x += ws.vx * dt;
+      if (ws.t >= ws.duration) windStreaks.splice(i, 1);
+    }
+
     for (let i = particles.length - 1; i >= 0; i--) {
       const p = particles[i];
       p.life -= dt;
@@ -1046,9 +1251,15 @@ export function createSwampRenderer(canvas, store, audio, callbacks = {}) {
         particles.splice(i, 1);
         continue;
       }
-      p.vy += (p.gravity || 0) * dt;
-      p.x += p.vx * dt;
-      p.y += p.vy * dt;
+      if (p.kind === 'feather') {
+        // Gentle swaying leaf/feather drift down through marsh breeze
+        p.x += (p.vx + Math.sin(elapsed * 4.5 + p.phase) * 16) * dt;
+        p.y += p.vy * dt;
+      } else {
+        p.vy += (p.gravity || 0) * dt;
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+      }
     }
 
     for (let i = floatingTexts.length - 1; i >= 0; i--) {
@@ -1189,51 +1400,79 @@ export function createSwampRenderer(canvas, store, audio, callbacks = {}) {
         return actionAnim.t < 0.55 ? 'egg_crack_1' : 'egg_crack_2';
       }
       const prog = state.stageProgress ?? 0;
-      if (prog >= 75) return 'egg_crack_2';
-      if (prog >= 45) return 'egg_crack_1';
+      if (prog >= 70) return 'egg_crack_2';
+      if (prog >= 35) return 'egg_crack_1';
       return breathFrame === 0 ? 'egg_idle_1' : 'egg_idle_2';
     }
 
     if (stage === 1) {
       if (actionAnim) {
+        if (actionAnim.type === 'wings') return 'chick_wings';
+        if (actionAnim.type === 'preen') return 'chick_happy';
         if (actionAnim.type === 'bow' || actionAnim.type === 'happy' || actionAnim.type === 'clatter') {
           return 'chick_happy';
         }
-        if (actionAnim.type === 'feed' && actionAnim.t > 0.42) return 'chick_happy';
+        if (actionAnim.type === 'feed') {
+          if (actionAnim.t > 0.24 && actionAnim.t < 0.56) return 'chick_eat';
+          if (actionAnim.t >= 0.56) return 'chick_happy';
+        }
       }
       if (sleeping) return 'chick_sleep';
+      if (autoBehavior) {
+        if (autoBehavior.kind === 'wings') return 'chick_wings';
+        if (autoBehavior.kind === 'spontaneous_bow' || autoBehavior.kind === 'preen') return 'chick_happy';
+        if (autoBehavior.kind === 'drowsy') return 'chick_sleep';
+      }
       return breathFrame === 0 ? 'chick_idle_1' : 'chick_idle_2';
     }
 
     if (stage === 2) {
       if (actionAnim) {
-        if (actionAnim.type === 'bow') return 'juvenile_bow';
+        if (actionAnim.type === 'wings') return 'juvenile_wings';
+        if (actionAnim.type === 'preen') return 'juvenile_preen';
+        if (actionAnim.type === 'bow' || actionAnim.type === 'happy') return 'juvenile_bow';
         if (actionAnim.type === 'clatter') {
           return Math.floor(actionAnim.t * 16) % 2 === 0 ? 'juvenile_clatter' : 'juvenile_idle_1';
         }
         if (actionAnim.type === 'feed') {
-          if (actionAnim.t > 0.34 && actionAnim.t < 0.58) return 'juvenile_clatter';
-          if (actionAnim.t >= 0.58) return 'juvenile_bow';
+          if (actionAnim.t > 0.24 && actionAnim.t < 0.56) return 'juvenile_eat';
+          if (actionAnim.t >= 0.56) return 'juvenile_bow';
         }
-        if (actionAnim.type === 'happy') return 'juvenile_bow';
       }
       if (sleeping) return 'juvenile_sleep';
+      if (autoBehavior) {
+        if (autoBehavior.kind === 'wings') return 'juvenile_wings';
+        if (autoBehavior.kind === 'preen') return 'juvenile_preen';
+        if (autoBehavior.kind === 'spontaneous_bow') return 'juvenile_bow';
+        if (autoBehavior.kind === 'drowsy') return 'juvenile_sleep';
+      }
       return breathFrame === 0 ? 'juvenile_idle_1' : 'juvenile_idle_2';
     }
 
+    const prefix = stage >= 4 ? 'sovereign' : 'adult';
     if (actionAnim) {
-      if (actionAnim.type === 'bow') return 'adult_bow';
+      if (actionAnim.type === 'wings') return `${prefix}_wings`;
+      if (actionAnim.type === 'preen') return `${prefix}_preen`;
+      if (actionAnim.type === 'bow') return `${prefix}_bow`;
       if (actionAnim.type === 'clatter') {
-        return Math.floor(actionAnim.t * 16) % 2 === 0 ? 'adult_clatter_1' : 'adult_clatter_2';
+        return Math.floor(actionAnim.t * 16) % 2 === 0
+          ? `${prefix}_clatter_1`
+          : `${prefix}_clatter_2`;
       }
       if (actionAnim.type === 'feed') {
-        if (actionAnim.t > 0.34 && actionAnim.t < 0.56) return 'adult_clatter_1';
-        if (actionAnim.t >= 0.56) return 'adult_happy';
+        if (actionAnim.t > 0.24 && actionAnim.t < 0.56) return `${prefix}_eat`;
+        if (actionAnim.t >= 0.56) return `${prefix}_happy`;
       }
-      if (actionAnim.type === 'happy') return 'adult_happy';
+      if (actionAnim.type === 'happy') return `${prefix}_happy`;
     }
-    if (sleeping) return 'adult_sleep';
-    return breathFrame === 0 ? 'adult_idle_1' : 'adult_idle_2';
+    if (sleeping) return `${prefix}_sleep`;
+    if (autoBehavior) {
+      if (autoBehavior.kind === 'wings') return `${prefix}_wings`;
+      if (autoBehavior.kind === 'preen') return `${prefix}_preen`;
+      if (autoBehavior.kind === 'spontaneous_bow') return `${prefix}_bow`;
+      if (autoBehavior.kind === 'drowsy') return `${prefix}_sleep`;
+    }
+    return breathFrame === 0 ? `${prefix}_idle_1` : `${prefix}_idle_2`;
   }
 
   function drawWaterReflectionsAndIsland(pal, state, poseKey) {
@@ -1278,14 +1517,14 @@ export function createSwampRenderer(canvas, store, audio, callbacks = {}) {
       ctx.restore();
     }
 
-    // 4) Wave-distorted mirrored reflection of the island & Shoebill silhouette below waterline!
+    // 4) Wave-distorted mirrored reflection of the island & Shoebill silhouette (synced with petOffsetX, flipX & wingspan!)
     const petSprite = getSpriteCanvas(poseKey);
     if (petSprite) {
       const stage = state.stage ?? 0;
       const refScale = 3;
       const rw = petSprite.width * refScale;
       const rh = Math.round(petSprite.height * refScale * 0.42);
-      const rxBase = Math.round(120 - rw / 2);
+      const rxBase = Math.round(120 + (stage >= 1 ? petOffsetX : 0) - rw / 2);
       const ryBase = 232;
       const flip = stage >= 1 ? facingLeft : false;
 
@@ -1510,14 +1749,44 @@ export function createSwampRenderer(canvas, store, audio, callbacks = {}) {
       drawSprite(ctx, 'nest', 60, 182, 3, false);
     }
 
-    let petX = Math.round(120 - sw / 2);
-    let petY = stage === 0 ? 142 : stage === 1 ? 126 : stage === 2 ? 112 : 102;
+    const baseCenterX = Math.round(120 + (stage >= 1 ? petOffsetX : 0));
+    let petX = Math.round(baseCenterX - sw / 2);
+    let petY =
+      stage === 0 ? 142 : stage === 1 ? 126 : stage === 2 ? 112 : stage === 3 ? 102 : 96;
 
     let offsetX = 0;
     let offsetY = 0;
 
-    if (stage === 0 && (state.eggWarmth ?? 50) < 40 && !actionAnim) {
-      offsetX += Math.round(Math.sin(elapsed * 28) * 1.5);
+    // Stage 0 progressive egg life: warm crack glow + livelier wobble as progress passes 35% & 70%
+    if (stage === 0) {
+      const prog = state.stageProgress ?? 0;
+      if (prog >= 35) {
+        const glowPulse = 0.2 + 0.16 * Math.sin(elapsed * (prog >= 70 ? 6 : 3.2));
+        ctx.save();
+        ctx.globalAlpha = glowPulse;
+        drawPixelEllipse(ctx, 120, 182, prog >= 70 ? 34 : 26, prog >= 70 ? 28 : 22, '#ffe27a');
+        ctx.restore();
+      }
+      if (!actionAnim) {
+        if (prog >= 70) {
+          const burst = Math.sin(elapsed * 2.4);
+          if (burst > 0.55) offsetX += Math.round(Math.sin(elapsed * 32) * 2);
+        } else if (prog >= 35) {
+          const burst = Math.sin(elapsed * 1.4);
+          if (burst > 0.72) offsetX += Math.round(Math.sin(elapsed * 22) * 1.5);
+        } else if ((state.eggWarmth ?? 50) < 40) {
+          offsetX += Math.round(Math.sin(elapsed * 28) * 1.5);
+        }
+      }
+    }
+
+    // Autonomous walking footstep bob & drowsy head-nod
+    if (autoBehavior && !actionAnim && !state.sleeping) {
+      if (autoBehavior.kind === 'walk') {
+        offsetY -= Math.round(Math.abs(Math.sin(elapsed * 9.5)) * 2);
+      } else if (autoBehavior.kind === 'drowsy') {
+        offsetY += Math.round(Math.sin(autoBehavior.t * 4.2) * 1.5);
+      }
     }
 
     if (actionAnim) {
@@ -1530,8 +1799,10 @@ export function createSwampRenderer(canvas, store, audio, callbacks = {}) {
         offsetY -= Math.round(Math.abs(Math.sin(t * 16)) * 4);
       } else if (actionAnim.type === 'clatter') {
         offsetX += Math.round(Math.sin(t * 50) * 2);
-      } else if (actionAnim.type === 'happy') {
+      } else if (actionAnim.type === 'happy' || (actionAnim.type === 'feed' && t >= 0.56)) {
         offsetY -= Math.round(Math.abs(Math.sin(t * 9)) * 7);
+      } else if (actionAnim.type === 'wings') {
+        offsetY -= Math.round(Math.sin((t / actionAnim.duration) * Math.PI) * 5);
       } else if (actionAnim.type === 'bow') {
         offsetY += Math.round(Math.sin((t / actionAnim.duration) * Math.PI) * 3);
       }
@@ -1539,6 +1810,23 @@ export function createSwampRenderer(canvas, store, audio, callbacks = {}) {
 
     petX += offsetX;
     petY += offsetY;
+
+    // Stage 4 Sovereign subtle orbiting golden aura motes (back half) when mood >= 60
+    const showRoyalAura = stage >= 4 && (state.stats?.mood ?? 80) >= 60;
+    if (showRoyalAura) {
+      for (let i = 0; i < 4; i++) {
+        const ang = elapsed * 1.15 + (i * Math.PI) / 2;
+        if (Math.sin(ang) >= 0) continue; // back arc behind Sovereign
+        const mx = Math.round(baseCenterX + Math.cos(ang) * 44);
+        const my = Math.round(156 + Math.sin(ang) * 16 + Math.sin(elapsed * 3 + i) * 3);
+        ctx.save();
+        ctx.globalAlpha = 0.55;
+        drawPixelEllipse(ctx, mx, my, 3, 3, '#ffd966');
+        ctx.fillStyle = '#fffaf0';
+        ctx.fillRect(mx, my, 1, 1);
+        ctx.restore();
+      }
+    }
 
     const flip = stage >= 1 ? facingLeft : false;
     drawSprite(ctx, poseKey, petX, petY, petScale, flip);
@@ -1571,7 +1859,7 @@ export function createSwampRenderer(canvas, store, audio, callbacks = {}) {
       ctx.fillRect(92, 217, 56, 3);
     }
 
-    // Active 16-bit Hat cleanly anchored on head for Stages 1-3
+    // Active 16-bit Hat cleanly anchored on head for Stages 1-4
     const hatId = state.activeHat;
     if (stage >= 1 && hatId && hatId !== 'none') {
       const hatKey = `hat_${hatId}`;
@@ -1585,6 +1873,44 @@ export function createSwampRenderer(canvas, store, audio, callbacks = {}) {
         const hatX = Math.round(petX + headCol * petScale - hw / 2);
         const hatY = Math.round(petY + anchor.topY * petScale - hh + 5);
         drawSprite(ctx, hatKey, hatX, hatY, hatScale, flip);
+      }
+    }
+
+    // Stage 4 Sovereign subtle orbiting golden aura motes (front half) when mood >= 60
+    if (showRoyalAura) {
+      for (let i = 0; i < 4; i++) {
+        const ang = elapsed * 1.15 + (i * Math.PI) / 2;
+        if (Math.sin(ang) < 0) continue; // front arc in front of Sovereign
+        const mx = Math.round(baseCenterX + Math.cos(ang) * 44);
+        const my = Math.round(156 + Math.sin(ang) * 16 + Math.sin(elapsed * 3 + i) * 3);
+        ctx.save();
+        ctx.globalAlpha = 0.35;
+        drawPixelEllipse(ctx, mx, my, 4, 4, '#ffd966');
+        ctx.globalAlpha = 0.92;
+        ctx.fillStyle = '#fff5be';
+        ctx.fillRect(mx - 1, my, 3, 1);
+        ctx.fillRect(mx, my - 1, 1, 3);
+        ctx.fillStyle = '#fffaf0';
+        ctx.fillRect(mx, my, 1, 1);
+        ctx.restore();
+      }
+    }
+
+    // Unobtrusive pixel thought bubble above bird when a stat is low (Stages 1-4, awake)
+    if (stage >= 1 && !state.sleeping && !actionAnim) {
+      const hunger = state.stats?.hunger ?? 100;
+      const habitat = state.stats?.habitat ?? 100;
+      const energy = state.stats?.energy ?? 100;
+      let thoughtKey = null;
+      if (hunger < 40) thoughtKey = 'thought_fish';
+      else if (habitat < 40) thoughtKey = 'thought_clean';
+      else if (energy < 30) thoughtKey = 'thought_zzz';
+
+      if (thoughtKey) {
+        const bob = Math.round(Math.sin(elapsed * 3.0) * 2);
+        const bx = Math.round(Math.min(WIDTH - 30, Math.max(6, baseCenterX + (flip ? -36 : 14))));
+        const by = Math.round(petY - 12 + bob);
+        drawSprite(ctx, thoughtKey, bx, by, 1, false);
       }
     }
   }
@@ -1680,14 +2006,27 @@ export function createSwampRenderer(canvas, store, audio, callbacks = {}) {
       ctx.restore();
     }
 
-    // Rich sprite & pixel particles
+    // Wind gust streaks (wings effect)
+    for (let i = 0; i < windStreaks.length; i++) {
+      const ws = windStreaks[i];
+      const alpha = Math.max(0, 1 - ws.t / ws.duration) * 0.78;
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      ctx.fillStyle = ws.color;
+      ctx.fillRect(Math.round(ws.x), Math.round(ws.y), ws.len, 2);
+      ctx.fillRect(Math.round(ws.x + 2), Math.round(ws.y - 2), Math.max(3, ws.len - 4), 1);
+      ctx.restore();
+    }
+
+    // Rich sprite, feather & pixel particles
     for (let i = 0; i < particles.length; i++) {
       const p = particles[i];
       const alpha = Math.min(1, p.life / Math.min(0.35, p.maxLife));
       ctx.save();
       ctx.globalAlpha = Math.max(0, alpha);
-      if (p.kind === 'sprite') {
-        drawSprite(ctx, p.spriteKey, p.x, p.y, p.scale, false);
+      if (p.kind === 'sprite' || p.kind === 'feather') {
+        const flipF = p.kind === 'feather' && Math.sin(elapsed * 4.5 + p.phase) < 0;
+        drawSprite(ctx, p.spriteKey, p.x, p.y, p.scale, flipF);
       } else {
         ctx.fillStyle = PALETTE.ink;
         ctx.fillRect(Math.round(p.x) - 1, Math.round(p.y) - 1, p.size + 2, p.size + 2);

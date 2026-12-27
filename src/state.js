@@ -12,6 +12,7 @@ const VALID_PAGE_IDS = new Set(BOOK_PAGES.map((page) => page.id));
 const VALID_HAT_IDS = new Set(HATS.map((hat) => hat.id).filter(Boolean));
 const MAX_OFFLINE_MINUTES = 120;
 const MIN_STAT = 10;
+const MAX_STAGE = 4;
 
 function clamp(value, min, max) {
   return Math.min(max, Math.max(min, value));
@@ -40,7 +41,7 @@ function sanitizeName(str, fallback = 'Rex') {
 function createDefaultState(now = Date.now()) {
   return {
     name: 'Rex',
-    stage: 0, // 0=Egg, 1=Chick, 2=Juvenile, 3=Adult
+    stage: 0, // 0=Egg, 1=Chick, 2=Juvenile, 3=Adult, 4=Soberano
     stageProgress: 0, // 0..100
     stats: {
       hunger: 80,
@@ -57,6 +58,7 @@ function createDefaultState(now = Date.now()) {
     totalFishCaught: 0,
     bestFishingScore: 0,
     bestRhythmScore: 0,
+    bestGliderScore: 0,
     unlockedPages: [1],
     unseenPages: [],
     ownedHats: ['none'],
@@ -78,7 +80,7 @@ function migrateAndSanitize(raw) {
     return base;
   }
 
-  const stage = clamp(toNonNegInt(raw.stage, base.stage), 0, 3);
+  const stage = clamp(toNonNegInt(raw.stage, base.stage), 0, MAX_STAGE);
   const rawStats = raw.stats && typeof raw.stats === 'object' ? raw.stats : {};
 
   const unlockedSet = new Set([1]);
@@ -118,10 +120,16 @@ function migrateAndSanitize(raw) {
   const lastTickAt = Number.isFinite(Number(raw.lastTickAt)) ? Number(raw.lastTickAt) : now;
   const createdAt = Number.isFinite(Number(raw.createdAt)) ? Number(raw.createdAt) : now;
 
+  // Clean v1/v2 -> v3 migration: returning Stage 3 Adults at 100% can evolve into Stage 4 (Soberano).
+  let migratedProgress = Math.round(clamp(Number(raw.stageProgress) || 0, 0, 100));
+  if (stage === 3 && migratedProgress >= 100) {
+    migratedProgress = 0;
+  }
+
   return {
     name: sanitizeName(raw.name, base.name),
     stage,
-    stageProgress: stage === 3 ? 100 : Math.round(clamp(Number(raw.stageProgress) || 0, 0, 100)),
+    stageProgress: stage === MAX_STAGE ? 100 : migratedProgress,
     stats: {
       hunger: roundStat(Number.isFinite(Number(rawStats.hunger)) ? Number(rawStats.hunger) : base.stats.hunger),
       mood: roundStat(Number.isFinite(Number(rawStats.mood)) ? Number(rawStats.mood) : base.stats.mood),
@@ -137,6 +145,7 @@ function migrateAndSanitize(raw) {
     totalFishCaught: toNonNegInt(raw.totalFishCaught, 0),
     bestFishingScore: toNonNegInt(raw.bestFishingScore, 0),
     bestRhythmScore: toNonNegInt(raw.bestRhythmScore, 0),
+    bestGliderScore: toNonNegInt(raw.bestGliderScore, 0),
     unlockedPages,
     unseenPages,
     ownedHats,
@@ -189,6 +198,8 @@ function isPageConditionMet(pageId, state) {
       return state.totalCleans >= 3;
     case 8:
       return state.stage >= 3;
+    case 9:
+      return state.stage >= 4;
     default:
       return false;
   }
@@ -275,7 +286,7 @@ export function createStore() {
   }
 
   function addStageProgress(delta) {
-    if (state.stage >= 3) {
+    if (state.stage >= MAX_STAGE) {
       state.stageProgress = 100;
       return { stageChanged: false, hatched: false, evolved: false };
     }
@@ -283,8 +294,8 @@ export function createStore() {
     const nextProgress = state.stageProgress + delta;
     if (nextProgress >= 100) {
       const prevStage = state.stage;
-      state.stage = Math.min(3, state.stage + 1);
-      state.stageProgress = state.stage === 3 ? 100 : 0;
+      state.stage = Math.min(MAX_STAGE, state.stage + 1);
+      state.stageProgress = state.stage === MAX_STAGE ? 100 : 0;
 
       if (prevStage === 0 && state.stage === 1) {
         state.eggWarmth = 100;
@@ -309,7 +320,10 @@ export function createStore() {
         state: snap,
       });
       emit('notify', {
-        text: `¡${state.name} creció a etapa ${STAGE_NAMES[state.stage]}!`,
+        text:
+          state.stage === MAX_STAGE
+            ? `¡${state.name} alcanzó la etapa final ${STAGE_NAMES[state.stage]}!`
+            : `¡${state.name} creció a etapa ${STAGE_NAMES[state.stage]}!`,
         type: 'celebration',
       });
       return { stageChanged: true, hatched: false, evolved: true };
@@ -474,6 +488,25 @@ export function createStore() {
     return { ok: true, ...growth, unlockedPages, state: getState() };
   }
 
+  function careStretchWings() {
+    if (state.stage < 1) {
+      emit('notify', { text: 'Espera a que nazca para ver desplegar sus alas.', type: 'info' });
+      return { ok: false, state: getState() };
+    }
+
+    state.sleeping = false;
+    state.lastTickAt = Date.now();
+    state.stats.mood = roundStat(state.stats.mood + 10);
+
+    const progressGain = Math.round(8 * progressMultiplier());
+    emit('action', { type: 'wings', stage: state.stage });
+
+    const growth = addStageProgress(progressGain);
+    const unlockedPages = checkBookUnlocks();
+    notifyChange();
+    return { ok: true, ...growth, unlockedPages, state: getState() };
+  }
+
   function toggleSleep() {
     if (state.stage === 0) {
       emit('notify', { text: 'El huevo ya descansa abrigado en su nido.', type: 'info' });
@@ -517,6 +550,9 @@ export function createStore() {
       if (safeScore > 0 && state.stage >= 1) {
         state.totalClatters += 1;
       }
+    } else if (gameId === 'glider' && safeScore > state.bestGliderScore) {
+      state.bestGliderScore = safeScore;
+      isNewBest = true;
     }
 
     const baseProgress = clamp(20 + Math.floor(safeScore / 10), 20, 35);
@@ -646,6 +682,7 @@ export function createStore() {
     careBow,
     careClatter,
     careClean,
+    careStretchWings,
     toggleSleep,
     applyMinigameResult,
     buyOrEquipHat,

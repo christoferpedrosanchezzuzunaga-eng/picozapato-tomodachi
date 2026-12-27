@@ -3,7 +3,7 @@
  * All user-facing copy is in natural Spanish with real Shoebill Stork biology.
  */
 
-export const STAGE_NAMES = ['Huevo', 'Polluelo', 'Joven', 'Adulto'];
+export const STAGE_NAMES = ['Huevo', 'Polluelo', 'Joven', 'Adulto', 'Soberano'];
 
 export const HATS = [
   {
@@ -111,6 +111,16 @@ export const BOOK_PAGES = [
     unlockHint: 'Haz crecer a tu picozapato hasta la etapa Adulto',
     fact: 'Con hasta 1,5 metros de altura y más de 2,5 metros de envergadura, el picozapato parece sacado de la era de los dinosaurios. A pesar de su aspecto de cigüeña, sus parientes más cercanos son los pelícanos.',
     funNote: 'Está clasificado como especie Vulnerable por la UICN: se estima que quedan entre 3.300 y 5.300 adultos en libertad debido a la pérdida de humedales.',
+    iconId: 'crown',
+  },
+  {
+    id: 9,
+    title: 'El Soberano del Sudd',
+    subtitle: 'Majestad milenaria de los humedales',
+    category: 'Leyenda',
+    unlockHint: 'Alcanza la etapa final Soberano',
+    fact: 'En libertad un picozapato puede superar los 35 años de vida. Con hasta 2,6 metros de envergadura, planea en silencio aprovechando las corrientes térmicas sobre los pantanos de papiro.',
+    funNote: 'Aunque impone respeto por su tamaño prehistórico, suele ser un ave solitaria, serena y muy territorial con su humedal.',
     iconId: 'crown',
   },
 ];
