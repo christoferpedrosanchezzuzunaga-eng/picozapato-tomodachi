@@ -109,11 +109,12 @@
       <!-- HERO SWAMP CANVAS -->
       <section class="stage-frame" aria-label="Humedal del Picozapato">
         <div class="stage-viewport" id="stage-viewport">
-          <canvas id="swamp-canvas" width="180" height="210"></canvas>
+          <canvas id="swamp-canvas" width="240" height="280"></canvas>
 
           <!-- Floating status chips -->
           <div class="stage-chips" aria-live="polite">
             <span class="stage-chip stage-chip--sleep hidden" id="chip-sleep">💤 Durmiendo</span>
+            <span class="stage-chip stage-chip--music hidden" id="chip-music">♪ Nana del Humedal</span>
             <span class="stage-chip stage-chip--demo hidden" id="chip-demo">⚡ Demo</span>
           </div>
 
@@ -268,14 +269,31 @@
               </div>
             </div>
 
-            <!-- Sound toggle -->
+            <!-- 16-bit Music & SFX Controls -->
             <div class="settings-card">
+              <div class="settings-card-head">
+                <h3 class="settings-card-title">Banda Sonora y Audio 16-bit</h3>
+              </div>
+              <div class="music-now-playing" id="music-now-playing" aria-live="polite">
+                <span class="music-note-glyph" aria-hidden="true">♪</span>
+                <span class="music-track-text" id="music-track-label">Nana del Humedal</span>
+              </div>
+              <div class="settings-row settings-row--spaced">
+                <div class="settings-row-info">
+                  <div class="settings-sub-title">Música 16-bit</div>
+                  <p class="settings-card-hint">Melodías polifónicas del humedal según la hora y modo.</p>
+                </div>
+                <button type="button" class="toggle-btn" id="toggle-music" role="switch" aria-checked="true" aria-label="Activar o desactivar música 16-bit">
+                  <span class="toggle-knob"></span>
+                </button>
+              </div>
+              <div class="settings-divider"></div>
               <div class="settings-row">
                 <div class="settings-row-info">
-                  <h3 class="settings-card-title">Sonido Retro 8-bit</h3>
-                  <p class="settings-card-hint">Efectos del humedal y clac-clac del pico.</p>
+                  <div class="settings-sub-title">Efectos SFX</div>
+                  <p class="settings-card-hint">Sonidos del humedal, reverencias y clac-clac del pico.</p>
                 </div>
-                <button type="button" class="toggle-btn" id="toggle-sound" role="switch" aria-checked="true">
+                <button type="button" class="toggle-btn" id="toggle-sound" role="switch" aria-checked="true" aria-label="Activar o desactivar efectos de sonido">
                   <span class="toggle-knob"></span>
                 </button>
               </div>

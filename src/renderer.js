@@ -1,14 +1,24 @@
 /**
  * src/renderer.js
- * Atmospheric 180x210 pixel-art swamp renderer for "Picozapato".
- * Renders time-of-day skies, shimmering water, mossy nest island, animated Shoebill,
- * interactive algae cleanup, pet tap animations, hats, and juicy particle/text effects.
+ * 16-bit 240x280 animated wetland diorama renderer for "Picozapato".
+ * Features ordered 4x4 Bayer-dithered time-of-day skies, African savanna acacia horizon,
+ * multi-layer clouds, wave-distorted mirrored water reflections, weathered pier & meadow island,
+ * glowing marsh lantern, periodic Shoebill eye-blink, interactive algae cleanup, and rich effects.
  */
 
 import { drawSprite, getSpriteCanvas, PALETTE } from './sprites.js';
 
-const WIDTH = 180;
-const HEIGHT = 210;
+const WIDTH = 240;
+const HEIGHT = 280;
+const WATERLINE_Y = 146;
+
+// Ordered 4x4 Bayer threshold matrix (0..15) for authentic 16-bit SNES/GBA dithering
+const BAYER_4X4 = [
+  [0, 8, 2, 10],
+  [12, 4, 14, 6],
+  [3, 11, 1, 9],
+  [15, 7, 13, 5],
+];
 
 // Compact 5x7 crisp bitmap font (supports Spanish accents & punctuation)
 const FONT_5X7 = {
@@ -61,27 +71,19 @@ const FONT_5X7 = {
   ' ': ['00000', '00000', '00000', '00000', '00000', '00000', '00000'],
 };
 
-const ACCENT_MAP = {
-  Á: 'A',
-  É: 'E',
-  Í: 'I',
-  Ó: 'O',
-  Ú: 'U',
-  Ü: 'U',
-};
+const ACCENT_MAP = { Á: 'A', É: 'E', Í: 'I', Ó: 'O', Ú: 'U', Ü: 'U' };
 
 function drawPixelText(ctx, text, centerX, y, color = '#fff7d6', outline = '#231a15') {
   const upper = String(text || '').toUpperCase();
-  const charW = 6;
-  const totalW = upper.length * charW - 1;
+  const s = upper.length <= 16 ? 2 : 1;
+  const charW = 6 * s;
+  const totalW = upper.length * charW - s;
   let startX = Math.round(centerX - totalW / 2);
   const baseY = Math.round(y);
 
-  // Keep inside horizontal bounds
-  if (startX < 4) startX = 4;
-  if (startX + totalW > WIDTH - 4) startX = WIDTH - 4 - totalW;
+  if (startX < 6) startX = 6;
+  if (startX + totalW > WIDTH - 6) startX = WIDTH - 6 - totalW;
 
-  // Outline pass
   ctx.fillStyle = outline;
   for (let i = 0; i < upper.length; i++) {
     const ch = upper[i];
@@ -91,17 +93,17 @@ function drawPixelText(ctx, text, centerX, y, color = '#fff7d6', outline = '#231
     for (let r = 0; r < glyph.length; r++) {
       for (let c = 0; c < glyph[r].length; c++) {
         if (glyph[r][c] === '1') {
-          ctx.fillRect(gx + c - 1, baseY + r, 3, 1);
-          ctx.fillRect(gx + c, baseY + r - 1, 1, 3);
+          ctx.fillRect(gx + c * s - 1, baseY + r * s, s + 2, s);
+          ctx.fillRect(gx + c * s, baseY + r * s - 1, s, s + 2);
+          ctx.fillRect(gx + c * s, baseY + r * s + s, s, 1); // crisp drop shadow
         }
       }
     }
     if (ACCENT_MAP[ch]) {
-      ctx.fillRect(gx + 1, baseY - 3, 3, 2);
+      ctx.fillRect(gx + s, baseY - 3 * s, 3 * s, 2 * s);
     }
   }
 
-  // Fill pass
   ctx.fillStyle = color;
   for (let i = 0; i < upper.length; i++) {
     const ch = upper[i];
@@ -111,161 +113,230 @@ function drawPixelText(ctx, text, centerX, y, color = '#fff7d6', outline = '#231
     for (let r = 0; r < glyph.length; r++) {
       for (let c = 0; c < glyph[r].length; c++) {
         if (glyph[r][c] === '1') {
-          ctx.fillRect(gx + c, baseY + r, 1, 1);
+          ctx.fillRect(gx + c * s, baseY + r * s, s, s);
         }
       }
     }
     if (ACCENT_MAP[ch]) {
-      ctx.fillRect(gx + 2, baseY - 2, 2, 1);
+      ctx.fillRect(gx + 2 * s, baseY - 2 * s, 2 * s, s);
     }
   }
 }
 
 const TIME_PALETTES = {
   dawn: {
-    sky: ['#685478', '#b5727b', '#e89d76', '#fce0a8'],
-    cloud: '#fff0d9',
-    cloudShadow: '#d99c92',
+    sky: ['#5e4d73', '#966179', '#d48472', '#f0af7a', '#fce3ad'],
+    water: ['#7a9496', '#5e8287', '#446873', '#2e4e59'],
+    cloudFar: '#f2c9b6',
+    cloudNear: '#fff2dc',
+    cloudShadow: '#cf948e',
     celestial: 'sun',
-    celestialX: 130,
-    celestialY: 72,
-    celestialColor: '#ffeeb0',
-    celestialHalo: 'rgba(255, 220, 148, 0.34)',
+    celestialX: 174,
+    celestialY: 96,
+    celestialColor: '#fff0b3',
+    celestialHalo: 'rgba(255, 218, 148, 0.34)',
+    mistColor: 'rgba(255, 224, 186, 0.24)',
     stars: 0.25,
     fireflies: 0.2,
     pollen: 0.5,
-    insects: 0.55,
+    insects: 0.6,
     lanternGlow: 0,
-    farTree: '#5c696e',
-    nearTree: '#38524a',
-    waterTop: '#66878a',
-    waterMid: '#4a6e75',
-    waterDeep: '#33535c',
+    farHill: '#7d6e7a',
+    savanna: '#565f66',
+    nearShore: '#38544b',
     shimmer: '#f7c59e',
-    islandTop: '#68995d',
-    islandMid: '#467547',
+    islandTop: '#6b9c5e',
+    islandMid: '#487849',
     islandEdge: '#6e4d32',
     foam: '#edd0c4',
   },
   day: {
-    sky: ['#5ca4cf', '#88c5de', '#bce2db', '#e8f0cc'],
-    cloud: '#fdf7e8',
-    cloudShadow: '#d4decb',
+    sky: ['#4d96c4', '#72b4d9', '#9fd2e0', '#cde8d8', '#edf2cf'],
+    water: ['#54a399', '#408b88', '#307073', '#22565c'],
+    cloudFar: '#e0eee4',
+    cloudNear: '#fdf8eb',
+    cloudShadow: '#cad9c9',
     celestial: 'sun',
-    celestialX: 140,
-    celestialY: 28,
-    celestialColor: '#fff2a6',
-    celestialHalo: 'rgba(255, 236, 150, 0.32)',
+    celestialX: 186,
+    celestialY: 36,
+    celestialColor: '#fff3ad',
+    celestialHalo: 'rgba(255, 238, 152, 0.32)',
+    mistColor: 'rgba(244, 248, 224, 0.2)',
     stars: 0,
     fireflies: 0,
     pollen: 1,
     insects: 1,
     lanternGlow: 0,
-    farTree: '#689980',
-    nearTree: '#3f7354',
-    waterTop: '#4d9991',
-    waterMid: '#387d7c',
-    waterDeep: '#285f63',
+    farHill: '#7ca692',
+    savanna: '#5c8c74',
+    nearShore: '#3c7051',
     shimmer: '#fae396',
-    islandTop: '#6ea65b',
-    islandMid: '#477d48',
+    islandTop: '#71a85c',
+    islandMid: '#487f49',
     islandEdge: '#785436',
-    foam: '#daf0de',
+    foam: '#ddf2e0',
   },
   dusk: {
-    sky: ['#493554', '#9c4c59', '#db7a52', '#f7c16f'],
-    cloud: '#fcdb9c',
-    cloudShadow: '#b56560',
+    sky: ['#3e2e4f', '#783c59', '#b85654', '#e38a52', '#facc75'],
+    water: ['#80595f', '#614d61', '#43425c', '#2c314a'],
+    cloudFar: '#d98a6c',
+    cloudNear: '#fedea0',
+    cloudShadow: '#a85a5c',
     celestial: 'sun',
-    celestialX: 44,
-    celestialY: 76,
-    celestialColor: '#ffd87d',
-    celestialHalo: 'rgba(255, 184, 102, 0.36)',
-    stars: 0.35,
+    celestialX: 58,
+    celestialY: 102,
+    celestialColor: '#ffe085',
+    celestialHalo: 'rgba(255, 184, 98, 0.38)',
+    mistColor: 'rgba(255, 198, 128, 0.22)',
+    stars: 0.4,
     fireflies: 0.85,
     pollen: 0.4,
     insects: 0,
-    lanternGlow: 0.6,
-    farTree: '#523c4e',
-    nearTree: '#33353e',
-    waterTop: '#73555f',
-    waterMid: '#4e495e',
-    waterDeep: '#30354a',
+    lanternGlow: 0.65,
+    farHill: '#634354',
+    savanna: '#453545',
+    nearShore: '#2e333b',
     shimmer: '#ffd078',
-    islandTop: '#567848',
-    islandMid: '#385738',
+    islandTop: '#597a49',
+    islandMid: '#3a5939',
     islandEdge: '#5c3d2b',
-    foam: '#e0b396',
+    foam: '#e3b698',
   },
   night: {
-    sky: ['#1e2445', '#2b3461', '#3b4878', '#52618a'],
-    cloud: '#4d5c82',
-    cloudShadow: '#313d61',
+    sky: ['#1a203d', '#242d54', '#313d6b', '#415080', '#546491'],
+    water: ['#33556e', '#26445c', '#1c344a', '#152738'],
+    cloudFar: '#3d4c73',
+    cloudNear: '#516187',
+    cloudShadow: '#2c3759',
     celestial: 'moon',
-    celestialX: 142,
-    celestialY: 28,
-    celestialColor: '#fff4cf',
-    celestialHalo: 'rgba(255, 240, 196, 0.26)',
+    celestialX: 186,
+    celestialY: 36,
+    celestialColor: '#fff5d1',
+    celestialHalo: 'rgba(255, 240, 196, 0.28)',
+    mistColor: 'rgba(164, 192, 224, 0.14)',
     stars: 1,
     fireflies: 1,
     pollen: 0,
     insects: 0,
     lanternGlow: 1,
-    farTree: '#283a52',
-    nearTree: '#1c303d',
-    waterTop: '#2d4d63',
-    waterMid: '#213c52',
-    waterDeep: '#182d40',
-    shimmer: '#e8dcb5',
-    islandTop: '#3a6647',
-    islandMid: '#274a37',
+    farHill: '#2d3f5c',
+    savanna: '#21334a',
+    nearShore: '#192d3b',
+    shimmer: '#ede0b9',
+    islandTop: '#3c6949',
+    islandMid: '#284c38',
     islandEdge: '#453124',
     foam: '#8aaabf',
   },
 };
 
-// Head anchor points (in sprite-pixel units before scale & flipX) for crisp hat placement
+// Exact head crown anchors (in sprite-pixel units before scale=3 & flipX) for 16-bit sprites
 const HAT_ANCHORS = {
-  chick_idle_1: { cx: 8, topY: 3 },
-  chick_idle_2: { cx: 8, topY: 4 },
-  chick_happy: { cx: 8, topY: 3 },
-  chick_sleep: { cx: 9, topY: 6 },
-  juvenile_idle_1: { cx: 9, topY: 3 },
-  juvenile_idle_2: { cx: 9, topY: 4 },
-  juvenile_bow: { cx: 10, topY: 7 },
-  juvenile_clatter: { cx: 8, topY: 3 },
-  juvenile_sleep: { cx: 10, topY: 8 },
-  adult_idle_1: { cx: 10, topY: 3 },
-  adult_idle_2: { cx: 10, topY: 4 },
-  adult_bow: { cx: 11, topY: 8 },
-  adult_clatter_1: { cx: 9, topY: 3 },
-  adult_clatter_2: { cx: 11, topY: 3 },
-  adult_happy: { cx: 10, topY: 3 },
-  adult_sleep: { cx: 11, topY: 9 },
+  chick_idle_1: { cx: 14.5, topY: 6.2 },
+  chick_idle_2: { cx: 14.5, topY: 7.2 },
+  chick_happy: { cx: 14.5, topY: 5.2 },
+  chick_sleep: { cx: 15, topY: 13.8 },
+  juvenile_idle_1: { cx: 16, topY: 6.2 },
+  juvenile_idle_2: { cx: 16, topY: 7.2 },
+  juvenile_bow: { cx: 19.5, topY: 12.2 },
+  juvenile_clatter: { cx: 16, topY: 6.2 },
+  juvenile_sleep: { cx: 18.5, topY: 12.2 },
+  adult_idle_1: { cx: 17, topY: 6.2 },
+  adult_idle_2: { cx: 17, topY: 7.2 },
+  adult_bow: { cx: 22.5, topY: 13.2 },
+  adult_clatter_1: { cx: 17, topY: 6.2 },
+  adult_clatter_2: { cx: 18, topY: 6.2 },
+  adult_happy: { cx: 17, topY: 5.2 },
+  adult_sleep: { cx: 20.5, topY: 13.5 },
+};
+
+// Exact eye boxes (in sprite-pixel units) for periodic cute blink on idle poses
+const EYE_BLINK_BOXES = {
+  chick_idle_1: { x: 15, y: 10, w: 3, h: 3, lid: PALETTE.chickLight },
+  chick_idle_2: { x: 15, y: 11, w: 3, h: 3, lid: PALETTE.chickLight },
+  juvenile_idle_1: { x: 16, y: 10, w: 4, h: 3, lid: PALETTE.slateMid },
+  juvenile_idle_2: { x: 16, y: 11, w: 4, h: 3, lid: PALETTE.slateMid },
+  adult_idle_1: { x: 17, y: 10, w: 4, h: 3, lid: PALETTE.slateMid },
+  adult_idle_2: { x: 17, y: 11, w: 4, h: 3, lid: PALETTE.slateMid },
 };
 
 const ALGAE_SLOTS = [
-  { x: 18, y: 168, phase: 0.2 },
-  { x: 132, y: 170, phase: 1.9 },
-  { x: 30, y: 189, phase: 3.4 },
-  { x: 118, y: 190, phase: 4.8 },
+  { x: 16, y: 222, phase: 0.2 },
+  { x: 178, y: 226, phase: 1.9 },
+  { x: 34, y: 249, phase: 3.4 },
+  { x: 160, y: 251, phase: 4.8 },
 ];
 
 const STARS = [
-  { x: 16, y: 14, p: 0.1 },
-  { x: 38, y: 24, p: 1.4 },
-  { x: 58, y: 10, p: 2.3 },
-  { x: 82, y: 20, p: 0.8 },
-  { x: 102, y: 12, p: 3.1 },
-  { x: 120, y: 26, p: 2.0 },
-  { x: 164, y: 18, p: 4.2 },
-  { x: 26, y: 44, p: 2.9 },
-  { x: 70, y: 38, p: 1.1 },
-  { x: 112, y: 46, p: 3.8 },
-  { x: 158, y: 48, p: 0.5 },
-  { x: 46, y: 56, p: 4.6 },
-  { x: 94, y: 54, p: 2.2 },
+  { x: 18, y: 16, p: 0.1, big: true },
+  { x: 46, y: 30, p: 1.4, big: false },
+  { x: 72, y: 12, p: 2.3, big: true },
+  { x: 104, y: 26, p: 0.8, big: false },
+  { x: 134, y: 16, p: 3.1, big: true },
+  { x: 158, y: 34, p: 2.0, big: false },
+  { x: 218, y: 22, p: 4.2, big: true },
+  { x: 30, y: 58, p: 2.9, big: false },
+  { x: 88, y: 48, p: 1.1, big: false },
+  { x: 146, y: 58, p: 3.8, big: false },
+  { x: 210, y: 64, p: 0.5, big: false },
+  { x: 58, y: 74, p: 4.6, big: false },
+  { x: 122, y: 70, p: 2.2, big: true },
+  { x: 172, y: 76, p: 1.7, big: false },
+  { x: 226, y: 46, p: 3.5, big: false },
 ];
+
+// Cached Bayer-dithered sky + water backdrop per time-of-day theme
+const backdropCache = new Map();
+
+function buildBayerBackdrop(themeKey) {
+  if (typeof document === 'undefined') return null;
+  if (backdropCache.has(themeKey)) return backdropCache.get(themeKey);
+
+  const pal = TIME_PALETTES[themeKey] || TIME_PALETTES.day;
+  const off = document.createElement('canvas');
+  off.width = WIDTH;
+  off.height = HEIGHT;
+  const octx = off.getContext('2d');
+  octx.imageSmoothingEnabled = false;
+
+  // 1) Ordered 4x4 Bayer-dithered Sky (y: 0..WATERLINE_Y)
+  const skyStops = pal.sky;
+  const skySegments = skyStops.length - 1;
+  for (let y = 0; y < WATERLINE_Y; y++) {
+    const pos = (y / WATERLINE_Y) * skySegments;
+    const idx = Math.min(skySegments - 1, Math.floor(pos));
+    const frac = pos - idx;
+    const cA = skyStops[idx];
+    const cB = skyStops[idx + 1];
+    const rowB = BAYER_4X4[y & 3];
+    for (let x = 0; x < WIDTH; x++) {
+      const thresh = (rowB[x & 3] + 0.5) / 16;
+      octx.fillStyle = frac > thresh ? cB : cA;
+      octx.fillRect(x, y, 1, 1);
+    }
+  }
+
+  // 2) Ordered 4x4 Bayer-dithered Water plane (y: WATERLINE_Y..HEIGHT)
+  const waterStops = pal.water;
+  const waterSegments = waterStops.length - 1;
+  const waterH = HEIGHT - WATERLINE_Y;
+  for (let y = WATERLINE_Y; y < HEIGHT; y++) {
+    const pos = ((y - WATERLINE_Y) / waterH) * waterSegments;
+    const idx = Math.min(waterSegments - 1, Math.floor(pos));
+    const frac = pos - idx;
+    const cA = waterStops[idx];
+    const cB = waterStops[idx + 1];
+    const rowB = BAYER_4X4[y & 3];
+    for (let x = 0; x < WIDTH; x++) {
+      const thresh = (rowB[x & 3] + 0.5) / 16;
+      octx.fillStyle = frac > thresh ? cB : cA;
+      octx.fillRect(x, y, 1, 1);
+    }
+  }
+
+  backdropCache.set(themeKey, off);
+  return off;
+}
 
 function resolveTimeTheme(mode) {
   if (mode && mode !== 'auto' && TIME_PALETTES[mode]) return mode;
@@ -276,30 +347,27 @@ function resolveTimeTheme(mode) {
   return 'night';
 }
 
-function drawDitherBand(ctx, yStart, height, colorTop, colorBottom) {
-  ctx.fillStyle = colorTop;
-  ctx.fillRect(0, yStart, WIDTH, height);
-  // 4px Bayer-style checkerboard transition at bottom edge of band
-  ctx.fillStyle = colorBottom;
-  const ditherY = yStart + height - 4;
-  for (let dy = 0; dy < 4; dy++) {
-    const y = ditherY + dy;
-    if (y < 0 || y >= HEIGHT) continue;
-    for (let x = 0; x < WIDTH; x++) {
-      const pattern = dy < 2 ? (x + y) % 4 === 0 : (x + y) % 2 === 0;
-      if (pattern) ctx.fillRect(x, y, 1, 1);
-    }
-  }
-}
-
 function drawPixelEllipse(ctx, cx, cy, rx, ry, color) {
   ctx.fillStyle = color;
-  const rx2 = rx * rx;
-  const ry2 = ry * ry;
+  const ry2 = ry * ry || 1;
   for (let dy = -ry; dy <= ry; dy++) {
     const span = Math.floor(rx * Math.sqrt(Math.max(0, 1 - (dy * dy) / ry2)));
     ctx.fillRect(Math.round(cx - span), Math.round(cy + dy), span * 2 + 1, 1);
   }
+}
+
+function drawAcaciaTree(ctx, x, baseY, scale, color) {
+  ctx.fillStyle = color;
+  const s = scale;
+  // Slightly curved slender trunk + forked upper branches
+  ctx.fillRect(x, baseY - Math.round(14 * s), Math.max(2, Math.round(2 * s)), Math.round(14 * s));
+  ctx.fillRect(x - Math.round(5 * s), baseY - Math.round(15 * s), Math.round(6 * s), Math.max(1, Math.round(2 * s)));
+  ctx.fillRect(x + Math.round(1 * s), baseY - Math.round(15 * s), Math.round(6 * s), Math.max(1, Math.round(2 * s)));
+  // Iconic flat-topped African acacia umbrella canopy
+  ctx.fillRect(x - Math.round(13 * s), baseY - Math.round(19 * s), Math.round(28 * s), Math.round(4 * s));
+  ctx.fillRect(x - Math.round(9 * s), baseY - Math.round(21 * s), Math.round(20 * s), Math.round(3 * s));
+  ctx.fillRect(x - Math.round(15 * s), baseY - Math.round(17 * s), Math.round(11 * s), Math.round(2 * s));
+  ctx.fillRect(x + Math.round(6 * s), baseY - Math.round(17 * s), Math.round(11 * s), Math.round(2 * s));
 }
 
 export function createSwampRenderer(canvas, store, audio, callbacks = {}) {
@@ -320,54 +388,61 @@ export function createSwampRenderer(canvas, store, audio, callbacks = {}) {
   let lastFrameMs = 0;
   let elapsed = 0;
 
-  // Ambient entities
-  const clouds = [
-    { x: 18, y: 20, w: 32, speed: 2.2 },
-    { x: 96, y: 34, w: 26, speed: 1.6 },
-    { x: 152, y: 16, w: 22, speed: 2.8 },
+  // 2-layer parallax clouds (far slower, near puffier)
+  const farClouds = [
+    { x: 16, y: 42, w: 38, speed: 1.1 },
+    { x: 122, y: 50, w: 46, speed: 0.9 },
+    { x: 204, y: 38, w: 34, speed: 1.3 },
+  ];
+  const nearClouds = [
+    { x: 34, y: 22, w: 44, speed: 2.3 },
+    { x: 146, y: 32, w: 36, speed: 1.9 },
   ];
 
-  const fireflies = Array.from({ length: 11 }, (_, i) => ({
-    x: 14 + ((i * 21) % 152),
-    y: 78 + ((i * 17) % 92),
-    phase: i * 0.85,
-    speedX: (i % 2 === 0 ? 1 : -1) * (4 + (i % 3) * 2),
-    ampY: 5 + (i % 4) * 2,
+  // Ambient fireflies, golden pollen motes, daytime insects & distant splash ring
+  const fireflies = Array.from({ length: 13 }, (_, i) => ({
+    x: 16 + ((i * 27) % 208),
+    y: 96 + ((i * 23) % 122),
+    phase: i * 0.8,
+    speedX: (i % 2 === 0 ? 1 : -1) * (4.5 + (i % 3) * 2.2),
+    ampY: 6 + (i % 4) * 2.5,
   }));
 
-  const pollenMotes = Array.from({ length: 12 }, (_, i) => ({
-    x: (i * 19 + 7) % WIDTH,
-    y: 36 + ((i * 23) % 132),
-    speedX: 3.5 + (i % 4) * 1.4,
-    speedY: -2.2 - (i % 3) * 1.1,
-    phase: i * 0.7,
+  const pollenMotes = Array.from({ length: 16 }, (_, i) => ({
+    x: (i * 23 + 9) % WIDTH,
+    y: 44 + ((i * 29) % 180),
+    speedX: 3.8 + (i % 4) * 1.5,
+    speedY: -2.4 - (i % 3) * 1.1,
+    phase: i * 0.65,
     big: i % 3 === 0,
   }));
 
   const insects = [
-    { kind: 'dragonfly', cx: 52, cy: 76, rx: 32, ry: 11, speed: 0.65, phase: 0.4 },
-    { kind: 'butterfly', cx: 136, cy: 86, rx: 24, ry: 12, speed: 0.52, phase: 2.6 },
+    { kind: 'dragonfly', cx: 68, cy: 96, rx: 42, ry: 14, speed: 0.65, phase: 0.4 },
+    { kind: 'butterfly', cx: 182, cy: 108, rx: 30, ry: 15, speed: 0.52, phase: 2.6 },
   ];
 
-  // Interactive & animation state
+  let waterSplash = null; // { x, y, t, duration }
+  let nextSplashAt = 3.2;
+
+  // Interactive & character animation state
   let facingLeft = false;
   let nextTurnAt = 5.5;
   let nextZzzAt = 0;
+  let nextBlinkAt = 3.8;
+  let blinkUntil = 0;
   let tapToggle = false;
   let lastEffectStamp = {};
 
-  // Active character action override
-  let actionAnim = null; // { type, t, duration, extra }
-  // Particles, shockwaves, feed arc, wave sweep, floating texts
+  let actionAnim = null;
   const particles = [];
   const rings = [];
   const floatingTexts = [];
-  let tossedFish = null; // { spriteKey, t, duration, startX, startY, targetX, targetY }
-  let cleanWave = null; // { t, duration }
-  let lightBeam = null; // { t, duration, color }
-  let warmAura = null; // { t, duration }
+  let tossedFish = null;
+  let cleanWave = null;
+  let lightBeam = null;
+  let warmAura = null;
 
-  // Helper: read state safely
   function readState() {
     if (store && typeof store.getState === 'function') {
       return store.getState();
@@ -407,7 +482,7 @@ export function createSwampRenderer(canvas, store, audio, callbacks = {}) {
     });
   }
 
-  function spawnPixelParticle(color, x, y, vx, vy, life, size = 2, gravity = 65) {
+  function spawnPixelParticle(color, x, y, vx, vy, life, size = 2, gravity = 80) {
     particles.push({
       kind: 'pixel',
       color,
@@ -422,12 +497,12 @@ export function createSwampRenderer(canvas, store, audio, callbacks = {}) {
     });
   }
 
-  function spawnFloatingText(text, x, y, color = '#fff5cc', duration = 1.35) {
+  function spawnFloatingText(text, x, y, color = '#fff5cc', duration = 1.4) {
     floatingTexts.push({
       text,
       x,
       y,
-      vy: -16,
+      vy: -20,
       life: duration,
       maxLife: duration,
       color,
@@ -435,15 +510,14 @@ export function createSwampRenderer(canvas, store, audio, callbacks = {}) {
   }
 
   function getPetCenter(stage) {
-    if (stage === 0) return { x: 90, y: 140 };
-    if (stage === 1) return { x: 90, y: 136 };
-    if (stage === 2) return { x: 90, y: 128 };
-    return { x: 90, y: 124 };
+    if (stage === 0) return { x: 120, y: 184 };
+    if (stage === 1) return { x: 120, y: 176 };
+    if (stage === 2) return { x: 120, y: 168 };
+    return { x: 120, y: 164 };
   }
 
   function triggerEffect(type, payload = {}) {
     const now = performance.now();
-    // Deduplicate identical non-text effects triggered twice within 180ms (e.g. store event + UI call)
     if (type !== 'floating_text') {
       const prev = lastEffectStamp[type] || 0;
       if (now - prev < 180) return;
@@ -456,22 +530,34 @@ export function createSwampRenderer(canvas, store, audio, callbacks = {}) {
 
     switch (type) {
       case 'warm': {
-        warmAura = { t: 0, duration: 1.2 };
-        actionAnim = { type: 'wobble', t: 0, duration: 0.75 };
-        for (let i = 0; i < 10; i++) {
-          const angle = (i / 10) * Math.PI * 2;
+        warmAura = { t: 0, duration: 1.35 };
+        actionAnim = { type: 'wobble', t: 0, duration: 0.8 };
+        for (let i = 0; i < 12; i++) {
+          const angle = (i / 12) * Math.PI * 2;
           spawnSpriteParticle(
             'sparkle',
-            center.x + Math.cos(angle) * 20 - 4,
-            center.y + Math.sin(angle) * 14,
-            Math.cos(angle) * 8,
-            -18 - Math.random() * 16,
-            0.85 + Math.random() * 0.4,
+            center.x + Math.cos(angle) * 26 - 5,
+            center.y + Math.sin(angle) * 18,
+            Math.cos(angle) * 10,
+            -22 - Math.random() * 20,
+            0.9 + Math.random() * 0.45,
             1,
-            -4
+            -5
           );
         }
-        spawnFloatingText(payload.text || '¡CALORCITO!', 90, 96, '#ffe07a');
+        for (let i = 0; i < 8; i++) {
+          spawnPixelParticle(
+            i % 2 === 0 ? '#ffe882' : '#ffab52',
+            center.x + (Math.random() - 0.5) * 34,
+            center.y + 12,
+            (Math.random() - 0.5) * 14,
+            -28 - Math.random() * 20,
+            0.85,
+            2,
+            -6
+          );
+        }
+        spawnFloatingText(payload.text || '¡CALORCITO!', 120, 118, '#ffe07a');
         break;
       }
 
@@ -481,176 +567,224 @@ export function createSwampRenderer(canvas, store, audio, callbacks = {}) {
         tossedFish = {
           spriteKey: fishKey,
           t: 0,
-          duration: 0.46,
-          startX: 20,
-          startY: 192,
-          targetX: stage === 1 ? 104 : stage === 2 ? 110 : 116,
-          targetY: stage === 1 ? 128 : stage === 2 ? 116 : 110,
+          duration: 0.48,
+          startX: 24,
+          startY: 254,
+          targetX: stage === 1 ? 142 : stage === 2 ? 150 : 158,
+          targetY: stage === 1 ? 166 : stage === 2 ? 152 : 144,
         };
-        actionAnim = { type: 'feed', t: 0, duration: 1.15 };
+        actionAnim = { type: 'feed', t: 0, duration: 1.2 };
         break;
       }
 
       case 'bow': {
         facingLeft = false;
-        actionAnim = { type: stage === 0 ? 'wobble' : 'bow', t: 0, duration: 1.15 };
-        for (let i = 0; i < 4; i++) {
+        actionAnim = { type: stage === 0 ? 'wobble' : 'bow', t: 0, duration: 1.2 };
+        for (let i = 0; i < 5; i++) {
           spawnSpriteParticle(
             'heart',
-            center.x - 16 + i * 11,
-            center.y - 26 - (i % 2) * 8,
-            (Math.random() - 0.5) * 12,
-            -22 - i * 4,
-            1.0 + i * 0.12,
+            center.x - 28 + i * 14,
+            center.y - 36 - (i % 2) * 10,
+            (Math.random() - 0.5) * 14,
+            -26 - i * 5,
+            1.05 + i * 0.12,
+            1,
+            0
+          );
+        }
+        for (let i = 0; i < 4; i++) {
+          spawnSpriteParticle(
+            'sparkle',
+            center.x - 24 + i * 16,
+            center.y - 24,
+            (Math.random() - 0.5) * 20,
+            -18 - i * 4,
+            0.85,
             1,
             0
           );
         }
         spawnFloatingText(
           payload.text || (stage === 0 ? '¡HOLA HUEVO!' : '¡REVERENCIA!'),
-          90,
-          72,
-          '#ffb3c6'
+          120,
+          86,
+          '#ffb8c8'
         );
         break;
       }
 
       case 'clatter': {
         facingLeft = false;
-        actionAnim = { type: 'clatter', t: 0, duration: 0.95 };
-        const beakX = stage === 1 ? 114 : stage === 2 ? 122 : 132;
-        const beakY = stage === 1 ? 128 : stage === 2 ? 114 : 110;
-        for (let i = 0; i < 3; i++) {
+        actionAnim = { type: 'clatter', t: 0, duration: 1.0 };
+        const beakX = stage === 1 ? 152 : stage === 2 ? 164 : 178;
+        const beakY = stage === 1 ? 164 : stage === 2 ? 148 : 144;
+        for (let i = 0; i < 4; i++) {
           rings.push({
             x: beakX,
             y: beakY,
-            r: 4,
-            maxR: 30 + i * 9,
-            delay: i * 0.14,
+            r: 5,
+            maxR: 38 + i * 11,
+            delay: i * 0.13,
             t: 0,
-            duration: 0.55,
-            color: i % 2 === 0 ? '#ffe875' : '#ffffff',
+            duration: 0.56,
+            color: i % 2 === 0 ? '#ffe882' : '#fffaf0',
           });
         }
-        for (let i = 0; i < 3; i++) {
+        for (let i = 0; i < 4; i++) {
           spawnSpriteParticle(
             'note',
-            beakX - 4,
-            beakY - 8,
-            14 + i * 9,
-            -20 - i * 6,
-            0.9,
+            beakX - 6,
+            beakY - 10,
+            16 + i * 10,
+            -24 - i * 7,
+            0.95,
             1,
             0
           );
         }
-        spawnFloatingText(payload.text || '¡CLAC-CLAC!', 92, 68, '#ffe875');
+        for (let i = 0; i < 8; i++) {
+          spawnPixelParticle(
+            i % 2 === 0 ? '#ffe882' : '#fffaf0',
+            beakX,
+            beakY,
+            18 + Math.random() * 44,
+            (Math.random() - 0.5) * 52,
+            0.45,
+            2,
+            30
+          );
+        }
+        spawnFloatingText(payload.text || '¡CLAC-CLAC!', 122, 82, '#ffe882');
         break;
       }
 
       case 'clean': {
-        cleanWave = { t: 0, duration: 0.85 };
-        for (let i = 0; i < 14; i++) {
+        cleanWave = { t: 0, duration: 0.9 };
+        for (let i = 0; i < 18; i++) {
           spawnSpriteParticle(
             'sparkle',
-            18 + Math.random() * 144,
-            148 + Math.random() * 48,
-            (Math.random() - 0.5) * 18,
-            -18 - Math.random() * 20,
-            0.7 + Math.random() * 0.45,
+            20 + Math.random() * 200,
+            186 + Math.random() * 72,
+            (Math.random() - 0.5) * 22,
+            -22 - Math.random() * 24,
+            0.75 + Math.random() * 0.45,
             1,
             0
           );
         }
-        spawnFloatingText(payload.text || '¡LIMPIO!', 90, 80, '#9ce0f0');
+        for (let i = 0; i < 10; i++) {
+          spawnPixelParticle(
+            i % 2 === 0 ? PALETTE.waterBright : PALETTE.white,
+            24 + Math.random() * 192,
+            210 + Math.random() * 48,
+            (Math.random() - 0.5) * 24,
+            -28 - Math.random() * 22,
+            0.65,
+            2,
+            40
+          );
+        }
+        spawnFloatingText(payload.text || '¡LIMPIO!', 120, 94, '#a8e6e8');
         break;
       }
 
       case 'hatch': {
-        actionAnim = { type: 'hatch', t: 0, duration: 1.45 };
-        lightBeam = { t: 0, duration: 1.45, color: '#ffe875' };
+        actionAnim = { type: 'hatch', t: 0, duration: 1.5 };
+        lightBeam = { t: 0, duration: 1.5, color: '#ffe882' };
         rings.push({
-          x: 90,
-          y: 138,
-          r: 6,
-          maxR: 62,
-          delay: 0.25,
+          x: 120,
+          y: 184,
+          r: 8,
+          maxR: 84,
+          delay: 0.22,
           t: 0,
-          duration: 0.75,
-          color: '#ffe875',
+          duration: 0.8,
+          color: '#ffe882',
         });
-        // Flying cream eggshell shards
         const shardColors = [PALETTE.eggLight, PALETTE.eggBase, PALETTE.eggShadow, PALETTE.white];
-        for (let i = 0; i < 18; i++) {
+        for (let i = 0; i < 24; i++) {
           const ang = -Math.PI + Math.random() * Math.PI * 2;
-          const spd = 28 + Math.random() * 52;
+          const spd = 34 + Math.random() * 68;
           spawnPixelParticle(
             shardColors[i % shardColors.length],
-            90 + (Math.random() - 0.5) * 16,
-            138 + (Math.random() - 0.5) * 14,
+            120 + (Math.random() - 0.5) * 20,
+            182 + (Math.random() - 0.5) * 18,
             Math.cos(ang) * spd,
-            Math.sin(ang) * spd - 35,
-            0.85 + Math.random() * 0.5,
-            i % 3 === 0 ? 3 : 2,
-            110
+            Math.sin(ang) * spd - 45,
+            0.9 + Math.random() * 0.55,
+            i % 3 === 0 ? 4 : 3,
+            135
           );
-        }
-        for (let i = 0; i < 12; i++) {
-          const ang = (i / 12) * Math.PI * 2;
-          spawnSpriteParticle(
-            'sparkle',
-            90 - 4,
-            136 - 4,
-            Math.cos(ang) * 42,
-            Math.sin(ang) * 34 - 12,
-            1.1,
-            1,
-            10
-          );
-        }
-        spawnFloatingText('¡ECLOSIÓN!', 90, 62, '#ffe875', 1.8);
-        break;
-      }
-
-      case 'evolve': {
-        actionAnim = { type: 'happy', t: 0, duration: 1.5 };
-        lightBeam = { t: 0, duration: 1.5, color: '#a8f0ff' };
-        for (let i = 0; i < 2; i++) {
-          rings.push({
-            x: 90,
-            y: 126,
-            r: 8,
-            maxR: 64 + i * 14,
-            delay: i * 0.2,
-            t: 0,
-            duration: 0.8,
-            color: i === 0 ? '#ffe875' : '#9ce0f0',
-          });
         }
         for (let i = 0; i < 16; i++) {
           const ang = (i / 16) * Math.PI * 2;
           spawnSpriteParticle(
             'sparkle',
-            90 - 4,
-            124 - 4,
-            Math.cos(ang) * 46,
-            Math.sin(ang) * 36 - 10,
+            120 - 5,
+            180 - 5,
+            Math.cos(ang) * 54,
+            Math.sin(ang) * 44 - 16,
             1.15,
             1,
-            4
+            12
           );
         }
-        spawnFloatingText(payload.text || '¡EVOLUCIÓN!', 90, 58, '#ffe875', 1.8);
+        spawnFloatingText('¡ECLOSIÓN!', 120, 74, '#ffe882', 1.85);
+        break;
+      }
+
+      case 'evolve': {
+        actionAnim = { type: 'happy', t: 0, duration: 1.6 };
+        lightBeam = { t: 0, duration: 1.6, color: '#a8f0ff' };
+        for (let i = 0; i < 3; i++) {
+          rings.push({
+            x: 120,
+            y: 168,
+            r: 10,
+            maxR: 84 + i * 16,
+            delay: i * 0.18,
+            t: 0,
+            duration: 0.85,
+            color: i % 2 === 0 ? '#ffe882' : '#a8e6e8',
+          });
+        }
+        for (let i = 0; i < 20; i++) {
+          const ang = (i / 20) * Math.PI * 2;
+          spawnSpriteParticle(
+            'sparkle',
+            120 - 5,
+            164 - 5,
+            Math.cos(ang) * 60,
+            Math.sin(ang) * 48 - 14,
+            1.25,
+            1,
+            6
+          );
+        }
+        const confetti = ['#ffe882', '#f79ead', '#a8e6e8', '#9cd173', '#fffaf0'];
+        for (let i = 0; i < 16; i++) {
+          spawnPixelParticle(
+            confetti[i % confetti.length],
+            120 + (Math.random() - 0.5) * 40,
+            120 + Math.random() * 40,
+            (Math.random() - 0.5) * 70,
+            -45 - Math.random() * 40,
+            1.2,
+            3,
+            90
+          );
+        }
+        spawnFloatingText(payload.text || '¡EVOLUCIÓN!', 120, 70, '#ffe882', 1.85);
         break;
       }
 
       case 'floating_text': {
         spawnFloatingText(
           payload.text || '',
-          payload.x ?? 90,
-          payload.y ?? 76,
+          payload.x ?? 120,
+          payload.y ?? 92,
           payload.color || '#fff5cc',
-          payload.duration || 1.35
+          payload.duration || 1.4
         );
         break;
       }
@@ -660,7 +794,6 @@ export function createSwampRenderer(canvas, store, audio, callbacks = {}) {
     }
   }
 
-  // Subscribe to hatch/evolve events automatically (deduplicated with triggerEffect)
   const unsubEvents = [];
   if (store && typeof store.on === 'function') {
     const u1 = store.on('hatch', () => triggerEffect('hatch'));
@@ -669,13 +802,13 @@ export function createSwampRenderer(canvas, store, audio, callbacks = {}) {
     if (typeof u2 === 'function') unsubEvents.push(u2);
   }
 
-  // Convert pointer coordinates to 180x210 canvas pixels
   function clientToCanvas(ev) {
     const rect = canvas.getBoundingClientRect();
     if (!rect.width || !rect.height) return { x: -1, y: -1 };
-    const x = ((ev.clientX - rect.left) / rect.width) * WIDTH;
-    const y = ((ev.clientY - rect.top) / rect.height) * HEIGHT;
-    return { x, y };
+    return {
+      x: ((ev.clientX - rect.left) / rect.width) * WIDTH,
+      y: ((ev.clientY - rect.top) / rect.height) * HEIGHT,
+    };
   }
 
   function handlePointerDown(ev) {
@@ -683,23 +816,22 @@ export function createSwampRenderer(canvas, store, audio, callbacks = {}) {
     const pt = clientToCanvas(ev);
     const state = readState();
 
-    // 1) Check interactive algae spots first
+    // 1) Interactive algae cleanup spots (22x13 drawn at scale 2 => 44x26 + touch padding)
     const algaeCount = getAlgaeCount(state);
     for (let i = 0; i < algaeCount; i++) {
       const slot = ALGAE_SLOTS[i];
-      const bobY = Math.round(Math.sin(elapsed * 2 + slot.phase) * 1.5);
+      const bobY = Math.round(Math.sin(elapsed * 2 + slot.phase) * 2);
       const ax = slot.x;
       const ay = slot.y + bobY;
-      // Algae sprite is 16x10 drawn at scale 2 => 32x20, add touch padding
-      if (pt.x >= ax - 6 && pt.x <= ax + 38 && pt.y >= ay - 6 && pt.y <= ay + 26) {
-        for (let k = 0; k < 6; k++) {
+      if (pt.x >= ax - 8 && pt.x <= ax + 52 && pt.y >= ay - 8 && pt.y <= ay + 34) {
+        for (let k = 0; k < 8; k++) {
           spawnSpriteParticle(
             'sparkle',
-            ax + 12 + (Math.random() - 0.5) * 16,
-            ay + 6 + (Math.random() - 0.5) * 10,
-            (Math.random() - 0.5) * 24,
-            -18 - Math.random() * 18,
-            0.7,
+            ax + 18 + (Math.random() - 0.5) * 22,
+            ay + 8 + (Math.random() - 0.5) * 14,
+            (Math.random() - 0.5) * 32,
+            -22 - Math.random() * 22,
+            0.75,
             1,
             0
           );
@@ -715,8 +847,8 @@ export function createSwampRenderer(canvas, store, audio, callbacks = {}) {
       }
     }
 
-    // 2) Check pet / egg tap box (generous thumb-friendly region)
-    if (pt.x >= 40 && pt.x <= 140 && pt.y >= 74 && pt.y <= 184) {
+    // 2) Generous thumb-friendly pet / egg tap region
+    if (pt.x >= 52 && pt.x <= 188 && pt.y >= 92 && pt.y <= 242) {
       const stage = state.stage ?? 0;
       const beforeStamp = { ...lastEffectStamp };
 
@@ -726,7 +858,6 @@ export function createSwampRenderer(canvas, store, audio, callbacks = {}) {
         audio.playTap();
       }
 
-      // If onTapPet didn't already trigger a specific effect, play an immediate joyful reaction!
       const triggeredByCallback =
         lastEffectStamp.warm !== beforeStamp.warm ||
         lastEffectStamp.bow !== beforeStamp.bow ||
@@ -735,13 +866,13 @@ export function createSwampRenderer(canvas, store, audio, callbacks = {}) {
 
       if (!triggeredByCallback) {
         if (stage === 0) {
-          actionAnim = { type: 'wobble', t: 0, duration: 0.65 };
-          spawnSpriteParticle('heart', 85, 108, 0, -20, 0.9, 1, 0);
-          spawnSpriteParticle('sparkle', 72, 118, -10, -16, 0.75, 1, 0);
-          spawnSpriteParticle('sparkle', 102, 118, 10, -16, 0.75, 1, 0);
+          actionAnim = { type: 'wobble', t: 0, duration: 0.7 };
+          spawnSpriteParticle('heart', 114, 138, 0, -24, 0.95, 1, 0);
+          spawnSpriteParticle('sparkle', 96, 152, -14, -20, 0.8, 1, 0);
+          spawnSpriteParticle('sparkle', 136, 152, 14, -20, 0.8, 1, 0);
         } else if (state.sleeping) {
-          actionAnim = { type: 'wobble', t: 0, duration: 0.45 };
-          spawnSpriteParticle('heart', 86, 104, 0, -16, 0.9, 1, 0);
+          actionAnim = { type: 'wobble', t: 0, duration: 0.5 };
+          spawnSpriteParticle('heart', 114, 136, 0, -20, 0.95, 1, 0);
         } else {
           tapToggle = !tapToggle;
           if (tapToggle) {
@@ -760,42 +891,68 @@ export function createSwampRenderer(canvas, store, audio, callbacks = {}) {
     elapsed += dt;
     const state = readState();
 
-    // Drift clouds
-    for (let i = 0; i < clouds.length; i++) {
-      const c = clouds[i];
+    // Parallax clouds
+    for (let i = 0; i < farClouds.length; i++) {
+      const c = farClouds[i];
       c.x += c.speed * dt;
-      if (c.x > WIDTH + 12) c.x = -c.w - 8;
+      if (c.x > WIDTH + 16) c.x = -c.w - 10;
+    }
+    for (let i = 0; i < nearClouds.length; i++) {
+      const c = nearClouds[i];
+      c.x += c.speed * dt;
+      if (c.x > WIDTH + 18) c.x = -c.w - 12;
     }
 
-    // Drift fireflies
+    // Fireflies
     for (let i = 0; i < fireflies.length; i++) {
       const f = fireflies[i];
       f.x += f.speedX * dt;
-      if (f.x < 6) {
-        f.x = 6;
+      if (f.x < 8) {
+        f.x = 8;
         f.speedX = Math.abs(f.speedX);
-      } else if (f.x > WIDTH - 10) {
-        f.x = WIDTH - 10;
+      } else if (f.x > WIDTH - 14) {
+        f.x = WIDTH - 14;
         f.speedX = -Math.abs(f.speedX);
       }
     }
 
-    // Drift golden pollen motes
+    // Golden pollen motes
     for (let i = 0; i < pollenMotes.length; i++) {
       const m = pollenMotes[i];
       m.x += m.speedX * dt;
       m.y += m.speedY * dt;
-      if (m.x > WIDTH + 4) m.x = -4;
-      if (m.y < 24) {
-        m.y = 172;
-        m.x = (m.x + 37) % WIDTH;
+      if (m.x > WIDTH + 6) m.x = -4;
+      if (m.y < 30) {
+        m.y = 228;
+        m.x = (m.x + 49) % WIDTH;
       }
     }
 
-    // Occasional idle turn when awake and not acting
-    if (state.stage >= 1 && !state.sleeping && !actionAnim && elapsed >= nextTurnAt) {
-      facingLeft = Math.random() < 0.35;
-      nextTurnAt = elapsed + 4.5 + Math.random() * 5.0;
+    // Occasional distant water splash ring
+    if (waterSplash) {
+      waterSplash.t += dt;
+      if (waterSplash.t >= waterSplash.duration) waterSplash = null;
+    } else if (elapsed >= nextSplashAt) {
+      nextSplashAt = elapsed + 3.8 + Math.random() * 3.2;
+      const leftSide = Math.random() < 0.5;
+      waterSplash = {
+        x: leftSide ? 24 + Math.random() * 44 : 176 + Math.random() * 40,
+        y: 162 + Math.random() * 24,
+        t: 0,
+        duration: 1.05,
+      };
+    }
+
+    // Idle turn & cute periodic eye-blink
+    if (state.stage >= 1 && !state.sleeping && !actionAnim) {
+      if (elapsed >= nextTurnAt) {
+        facingLeft = Math.random() < 0.35;
+        nextTurnAt = elapsed + 4.8 + Math.random() * 5.0;
+      }
+      if (elapsed >= nextBlinkAt) {
+        blinkUntil = elapsed + 0.14;
+        nextBlinkAt = elapsed + 3.4 + Math.random() * 2.6;
+      }
     }
 
     // Sleeping Zzz spawner
@@ -803,22 +960,19 @@ export function createSwampRenderer(canvas, store, audio, callbacks = {}) {
       nextZzzAt = elapsed + 1.15;
       spawnSpriteParticle(
         'zzz',
-        98 + (Math.random() - 0.5) * 10,
-        state.stage === 1 ? 112 : 96,
-        6 + Math.random() * 4,
-        -16,
-        1.7,
+        134 + (Math.random() - 0.5) * 14,
+        state.stage === 1 ? 144 : 124,
+        8 + Math.random() * 5,
+        -20,
+        1.75,
         1,
         0
       );
     }
 
-    // Active action animation timer
     if (actionAnim) {
       actionAnim.t += dt;
-      if (actionAnim.t >= actionAnim.duration) {
-        actionAnim = null;
-      }
+      if (actionAnim.t >= actionAnim.duration) actionAnim = null;
     }
 
     // Tossed lungfish parabolic arc
@@ -829,35 +983,34 @@ export function createSwampRenderer(canvas, store, audio, callbacks = {}) {
         const ty = tossedFish.targetY;
         const isGolden = tossedFish.spriteKey === 'fish_golden';
         tossedFish = null;
-        // Crunch crumbs + hearts!
         const crumbColors = isGolden
           ? [PALETTE.amberBright, PALETTE.amber, PALETTE.white]
           : [PALETTE.waterBase, PALETTE.marshLight, PALETTE.beakLight];
-        for (let i = 0; i < 10; i++) {
+        for (let i = 0; i < 14; i++) {
           spawnPixelParticle(
             crumbColors[i % crumbColors.length],
             tx,
             ty,
-            (Math.random() - 0.5) * 48,
-            -26 - Math.random() * 28,
-            0.55 + Math.random() * 0.25,
-            2,
-            115
+            (Math.random() - 0.5) * 62,
+            -32 - Math.random() * 36,
+            0.6 + Math.random() * 0.25,
+            3,
+            145
           );
         }
-        for (let i = 0; i < 3; i++) {
+        for (let i = 0; i < 4; i++) {
           spawnSpriteParticle(
             'heart',
-            80 + i * 10,
-            92 - i * 4,
-            (Math.random() - 0.5) * 10,
-            -22 - i * 3,
-            0.95,
+            100 + i * 14,
+            118 - i * 5,
+            (Math.random() - 0.5) * 14,
+            -26 - i * 4,
+            1.0,
             1,
             0
           );
         }
-        spawnFloatingText(isGolden ? '¡DELICIOSO!' : '¡ÑAM!', 90, 72, '#ffe875');
+        spawnFloatingText(isGolden ? '¡DELICIOSO!' : '¡ÑAM!', 120, 88, '#ffe882');
       }
     }
 
@@ -876,7 +1029,6 @@ export function createSwampRenderer(canvas, store, audio, callbacks = {}) {
       if (warmAura.t >= warmAura.duration) warmAura = null;
     }
 
-    // Update rings
     for (let i = rings.length - 1; i >= 0; i--) {
       const r = rings[i];
       if (r.delay > 0) {
@@ -884,12 +1036,9 @@ export function createSwampRenderer(canvas, store, audio, callbacks = {}) {
         continue;
       }
       r.t += dt;
-      if (r.t >= r.duration) {
-        rings.splice(i, 1);
-      }
+      if (r.t >= r.duration) rings.splice(i, 1);
     }
 
-    // Update particles
     for (let i = particles.length - 1; i >= 0; i--) {
       const p = particles[i];
       p.life -= dt;
@@ -902,7 +1051,6 @@ export function createSwampRenderer(canvas, store, audio, callbacks = {}) {
       p.y += p.vy * dt;
     }
 
-    // Update floating texts
     for (let i = floatingTexts.length - 1; i >= 0; i--) {
       const ft = floatingTexts[i];
       ft.life -= dt;
@@ -914,216 +1062,120 @@ export function createSwampRenderer(canvas, store, audio, callbacks = {}) {
     }
   }
 
-  function drawSkyAndHorizon(pal) {
-    // 4-band dithered sky (y: 0..108)
-    const bandHeights = [26, 26, 26, 30];
-    let y = 0;
-    for (let i = 0; i < 4; i++) {
-      const nextColor = pal.sky[Math.min(i + 1, 3)];
-      drawDitherBand(ctx, y, bandHeights[i], pal.sky[i], i < 3 ? nextColor : pal.sky[3]);
-      y += bandHeights[i];
+  function drawSkyAndSavannaHorizon(themeKey, pal) {
+    const backdrop = buildBayerBackdrop(themeKey);
+    if (backdrop) {
+      ctx.drawImage(backdrop, 0, 0);
+    } else {
+      ctx.fillStyle = pal.sky[1];
+      ctx.fillRect(0, 0, WIDTH, WATERLINE_Y);
+      ctx.fillStyle = pal.water[1];
+      ctx.fillRect(0, WATERLINE_Y, WIDTH, HEIGHT - WATERLINE_Y);
     }
 
-    // Twinkling pixel stars
+    // 2-size twinkling pixel stars at night / twilight
     if (pal.stars > 0) {
       for (let i = 0; i < STARS.length; i++) {
         const s = STARS[i];
-        const twinkle = 0.45 + 0.55 * Math.sin(elapsed * 2.4 + s.p);
-        if (twinkle * pal.stars < 0.25) continue;
-        ctx.fillStyle = twinkle > 0.85 ? '#ffffff' : '#d6e7ff';
-        ctx.fillRect(s.x, s.y, 1, 1);
-        if (twinkle > 0.92 && pal.stars > 0.6) {
-          ctx.fillRect(s.x - 1, s.y, 3, 1);
-          ctx.fillRect(s.x, s.y - 1, 1, 3);
+        const twinkle = 0.4 + 0.6 * Math.sin(elapsed * 2.5 + s.p);
+        if (twinkle * pal.stars < 0.24) continue;
+        ctx.fillStyle = twinkle > 0.85 ? '#fffaf0' : '#d6e7ff';
+        ctx.fillRect(s.x, s.y, s.big ? 2 : 1, s.big ? 2 : 1);
+        if (s.big && twinkle > 0.88 && pal.stars > 0.5) {
+          ctx.fillStyle = '#fff5d1';
+          ctx.fillRect(s.x - 1, s.y, 4, 1);
+          ctx.fillRect(s.x, s.y - 1, 1, 4);
         }
       }
     }
 
-    // Sun or Crescent Moon
+    // Celestial body (Sun or Glowing Creamy Crescent Moon)
     const cx = pal.celestialX;
     const cy = pal.celestialY;
-    ctx.fillStyle = pal.celestialHalo;
+    drawPixelEllipse(ctx, cx, cy, 24, 24, pal.celestialHalo);
     drawPixelEllipse(ctx, cx, cy, 16, 16, pal.celestialHalo);
 
     if (pal.celestial === 'sun') {
-      drawPixelEllipse(ctx, cx, cy, 10, 10, pal.celestialColor);
-      drawPixelEllipse(ctx, cx - 2, cy - 2, 5, 5, '#ffffff');
+      drawPixelEllipse(ctx, cx, cy, 13, 13, pal.celestialColor);
+      drawPixelEllipse(ctx, cx - 2, cy - 2, 7, 7, '#fffaf0');
     } else {
-      // Crescent moon
-      drawPixelEllipse(ctx, cx, cy, 9, 9, pal.celestialColor);
-      drawPixelEllipse(ctx, cx + 4, cy - 2, 7, 7, pal.sky[1]);
+      // True pixel crescent moon (lets halo & sky glow cleanly through the hollow side!)
+      ctx.fillStyle = pal.celestialColor;
+      for (let dy = -12; dy <= 12; dy++) {
+        for (let dx = -12; dx <= 12; dx++) {
+          if (dx * dx + dy * dy <= 144) {
+            const sx = dx - 5;
+            const sy = dy + 3;
+            if (sx * sx + sy * sy > 94) {
+              ctx.fillRect(cx + dx, cy + dy, 1, 1);
+            }
+          }
+        }
+      }
+      // Subtle warm lunar crater pixels
+      ctx.fillStyle = '#e5d4a6';
+      ctx.fillRect(cx - 7, cy + 1, 2, 2);
+      ctx.fillRect(cx - 3, cy + 6, 2, 1);
     }
 
-    // Soft pixel clouds
-    for (let i = 0; i < clouds.length; i++) {
-      const c = clouds[i];
+    // Far parallax cloud layer
+    for (let i = 0; i < farClouds.length; i++) {
+      const c = farClouds[i];
+      const rx = Math.round(c.x);
+      const ry = Math.round(c.y);
+      ctx.fillStyle = pal.cloudFar;
+      ctx.fillRect(rx + 4, ry, c.w - 8, 4);
+      ctx.fillRect(rx, ry + 3, c.w, 4);
+      ctx.fillRect(rx + 10, ry - 2, Math.max(10, c.w - 20), 3);
+    }
+
+    // Near cumulus cloud layer (with warm sunlit rim & shaded belly)
+    for (let i = 0; i < nearClouds.length; i++) {
+      const c = nearClouds[i];
       const rx = Math.round(c.x);
       const ry = Math.round(c.y);
       ctx.fillStyle = pal.cloudShadow;
-      ctx.fillRect(rx + 2, ry + 4, c.w - 4, 4);
-      ctx.fillStyle = pal.cloud;
-      ctx.fillRect(rx + 4, ry, c.w - 10, 5);
-      ctx.fillRect(rx, ry + 3, c.w, 4);
-      ctx.fillRect(rx + 8, ry - 2, Math.max(8, c.w - 18), 3);
+      ctx.fillRect(rx + 2, ry + 6, c.w - 4, 4);
+      ctx.fillStyle = pal.cloudNear;
+      ctx.fillRect(rx, ry + 3, c.w, 5);
+      ctx.fillRect(rx + 5, ry, c.w - 12, 5);
+      ctx.fillRect(rx + 11, ry - 3, Math.max(12, c.w - 24), 4);
     }
 
-    // Distant misty treeline (y: 86..112)
-    ctx.fillStyle = pal.farTree;
+    // Distant rolling African savanna hills
+    ctx.fillStyle = pal.farHill;
     for (let x = 0; x < WIDTH; x += 6) {
-      const h = 10 + Math.round(Math.sin(x * 0.085) * 5 + Math.cos(x * 0.21) * 3);
-      ctx.fillRect(x, 110 - h, 7, h + 2);
+      const h = 11 + Math.round(Math.sin(x * 0.042) * 6 + Math.cos(x * 0.11) * 3);
+      ctx.fillRect(x, WATERLINE_Y - h, 7, h);
     }
 
-    // Closer papyrus marsh bank silhouette
-    ctx.fillStyle = pal.nearTree;
+    // Savanna treeline + iconic flat-topped African Acacia tree silhouettes!
+    ctx.fillStyle = pal.savanna;
+    for (let x = 0; x < WIDTH; x += 5) {
+      const h = 7 + Math.round(Math.sin(x * 0.08 + 1.4) * 3);
+      ctx.fillRect(x, WATERLINE_Y - h, 6, h);
+    }
+    drawAcaciaTree(ctx, 32, WATERLINE_Y - 5, 1.15, pal.savanna);
+    drawAcaciaTree(ctx, 198, WATERLINE_Y - 4, 1.0, pal.savanna);
+    drawAcaciaTree(ctx, 84, WATERLINE_Y - 6, 0.72, pal.farHill);
+
+    // Warm horizon mist veil drifting slowly over the far wetland
+    const mistShift = Math.round(Math.sin(elapsed * 0.45) * 14);
+    ctx.fillStyle = pal.mistColor;
+    ctx.fillRect(0, WATERLINE_Y - 12, WIDTH, 12);
+    ctx.fillRect((mistShift + WIDTH) % WIDTH - 40, WATERLINE_Y - 17, 130, 6);
+    ctx.fillRect((mistShift + 110) % WIDTH - 30, WATERLINE_Y - 15, 110, 5);
+
+    // Closer marsh shoreline + midground swaying papyrus silhouettes
+    ctx.fillStyle = pal.nearShore;
     for (let x = 0; x < WIDTH; x += 4) {
-      const h = 6 + Math.round(Math.sin(x * 0.14 + 1.1) * 4 + (x % 12 === 0 ? 5 : 0));
-      ctx.fillRect(x, 112 - h, 5, h + 2);
-      // Tiny distant papyrus crown tufts
-      if (x % 16 === 0) {
-        ctx.fillRect(x + 1, 106 - h, 1, 5);
-        ctx.fillRect(x - 1, 105 - h, 5, 2);
+      const h = 5 + Math.round(Math.sin(x * 0.13 + 0.8) * 3 + (x % 16 === 0 ? 4 : 0));
+      ctx.fillRect(x, WATERLINE_Y - h + 1, 5, h);
+      if (x % 20 === 0) {
+        const sway = Math.round(Math.sin(elapsed * 1.4 + x * 0.1) * 1);
+        ctx.fillRect(x + 1 + sway, WATERLINE_Y - h - 7, 1, 8);
+        ctx.fillRect(x - 1 + sway, WATERLINE_Y - h - 8, 5, 2);
       }
-    }
-  }
-
-  function drawWaterAndIsland(pal, state) {
-    // Layered swamp water (y: 112..210)
-    ctx.fillStyle = pal.waterTop;
-    ctx.fillRect(0, 112, WIDTH, 26);
-    drawDitherBand(ctx, 134, 30, pal.waterTop, pal.waterMid);
-    drawDitherBand(ctx, 160, 50, pal.waterMid, pal.waterDeep);
-
-    // Shimmering reflection column under sun/moon
-    ctx.fillStyle = pal.shimmer;
-    for (let row = 0; row < 14; row++) {
-      const wy = 115 + row * 5;
-      const sway = Math.round(Math.sin(elapsed * 2.2 + row * 0.9) * (3 + row * 0.4));
-      const w = Math.max(4, 22 - row);
-      ctx.globalAlpha = Math.max(0.18, 0.55 - row * 0.03);
-      ctx.fillRect(Math.round(pal.celestialX - w / 2 + sway), wy, w, 1);
-    }
-    ctx.globalAlpha = 1;
-
-    // Ambient horizontal water ripples (longer & brighter during golden-hour dusk/dawn)
-    const isGoldenHour = pal.lanternGlow > 0 && pal.lanternGlow < 1;
-    ctx.fillStyle = isGoldenHour ? pal.shimmer : pal.foam;
-    for (let i = 0; i < 9; i++) {
-      const ry = 119 + i * 10;
-      const rx = Math.round(((i * 37 + elapsed * (5 + (i % 3) * 2)) % (WIDTH + 28)) - 18);
-      const rw = (isGoldenHour ? 14 : 9) + (i % 3) * 6;
-      ctx.globalAlpha = isGoldenHour ? 0.36 : 0.28;
-      ctx.fillRect(rx, ry, rw, 1);
-    }
-    ctx.globalAlpha = 1;
-
-    // Floating background lily pads (with delicate pink/cream lotus blossoms)
-    const padBob1 = Math.round(Math.sin(elapsed * 1.6) * 1);
-    const padBob2 = Math.round(Math.sin(elapsed * 1.4 + 2.1) * 1);
-    drawSprite(ctx, 'lilypad', 14, 130 + padBob1, 1, false);
-    drawSprite(ctx, 'lilypad', 144, 136 + padBob2, 1, true);
-    drawSprite(ctx, 'lilypad', 12, 182 + padBob2, 1, false);
-
-    // Mossy Wetland Island centered at (90, 166)
-    // Soft animated concentric shoreline water ripples around the island/nest
-    const rPhase1 = (elapsed * 0.45) % 1;
-    const rPhase2 = (elapsed * 0.45 + 0.5) % 1;
-    ctx.save();
-    ctx.strokeStyle = pal.foam;
-    ctx.lineWidth = 1;
-    for (const rp of [rPhase1, rPhase2]) {
-      ctx.globalAlpha = Math.sin(rp * Math.PI) * 0.34;
-      ctx.beginPath();
-      ctx.ellipse(90, 170, 56 + rp * 11, 16 + rp * 5, 0, 0, Math.PI * 2);
-      ctx.stroke();
-    }
-    ctx.restore();
-
-    const rippleExpand = Math.round(Math.sin(elapsed * 2.1) * 1);
-    ctx.globalAlpha = 0.32;
-    drawPixelEllipse(ctx, 90, 169, 60 + rippleExpand, 18, pal.foam);
-    ctx.globalAlpha = 1;
-
-    // Warm mud bank & layered sunlit moss turf
-    drawPixelEllipse(ctx, 90, 168, 56, 16, pal.islandEdge);
-    drawPixelEllipse(ctx, 90, 165, 53, 14, pal.islandMid);
-    drawPixelEllipse(ctx, 90, 163, 46, 11, pal.islandTop);
-
-    // Cozy moss tufts around the island edge
-    ctx.fillStyle = PALETTE.marshBright;
-    const tufts = [
-      [44, 162],
-      [58, 170],
-      [74, 174],
-      [104, 173],
-      [120, 168],
-      [132, 161],
-      [48, 156],
-      [126, 155],
-    ];
-    for (let i = 0; i < tufts.length; i++) {
-      const [tx, ty] = tufts[i];
-      ctx.fillRect(tx, ty, 1, 2);
-      ctx.fillRect(tx + 2, ty - 1, 1, 3);
-    }
-    // Tiny meadow flowers (cream daisies, peach-pink blossoms, golden buttercups)
-    const flowers = [
-      [52, 165, PALETTE.lotusLight],
-      [64, 172, PALETTE.white],
-      [115, 171, PALETTE.amberBright],
-      [125, 163, PALETTE.lotusLight],
-      [42, 166, PALETTE.amberBright],
-      [108, 175, PALETTE.white],
-    ];
-    for (let i = 0; i < flowers.length; i++) {
-      const [fx, fy, col] = flowers[i];
-      ctx.fillStyle = PALETTE.marshDark;
-      ctx.fillRect(fx, fy + 2, 1, 1);
-      ctx.fillStyle = col;
-      ctx.fillRect(fx, fy, 2, 2);
-    }
-
-    // Cozy marsh lantern nestled beside the island/nest (warm glowing rings at dusk & night)
-    if (pal.lanternGlow > 0) {
-      const lx = 132;
-      const ly = 148;
-      const pulse = 0.88 + 0.12 * Math.sin(elapsed * 4.2);
-      const g = pal.lanternGlow * pulse;
-      const gx = lx + 6;
-      const gy = ly + 6;
-      ctx.save();
-      // Concentric warm amber pixel glow rings
-      ctx.globalAlpha = 0.14 * g;
-      drawPixelEllipse(ctx, gx, gy, 28, 22, '#ff9d3b');
-      ctx.globalAlpha = 0.2 * g;
-      drawPixelEllipse(ctx, gx, gy, 19, 15, '#ffc459');
-      ctx.globalAlpha = 0.28 * g;
-      drawPixelEllipse(ctx, gx, gy, 11, 9, '#ffeb99');
-      // Soft amber reflection shimmering in the water below the lantern
-      ctx.globalAlpha = 0.26 * g;
-      ctx.fillStyle = '#ffc966';
-      const sway = Math.round(Math.sin(elapsed * 3.1) * 1.5);
-      ctx.fillRect(gx - 5 + sway, 178, 10, 1);
-      ctx.fillRect(gx - 3 - sway, 181, 6, 1);
-      ctx.restore();
-      drawSprite(ctx, 'lantern', lx, ly, 1, false);
-    }
-
-    // Dirty algae spots when habitat < 70
-    const algaeCount = getAlgaeCount(state);
-    for (let i = 0; i < algaeCount; i++) {
-      const slot = ALGAE_SLOTS[i];
-      const bobY = Math.round(Math.sin(elapsed * 2 + slot.phase) * 1.5);
-      drawSprite(ctx, 'algae', slot.x, slot.y + bobY, 2, i % 2 === 1);
-      // Tiny rising marsh bubble
-      const bPhase = (elapsed * 1.2 + slot.phase) % 1;
-      ctx.fillStyle = PALETTE.marshBright;
-      ctx.fillRect(
-        Math.round(slot.x + 12 + Math.sin(elapsed * 4 + i) * 3),
-        Math.round(slot.y + bobY - bPhase * 8),
-        2,
-        2
-      );
     }
   }
 
@@ -1147,9 +1199,7 @@ export function createSwampRenderer(canvas, store, audio, callbacks = {}) {
         if (actionAnim.type === 'bow' || actionAnim.type === 'happy' || actionAnim.type === 'clatter') {
           return 'chick_happy';
         }
-        if (actionAnim.type === 'feed' && actionAnim.t > 0.42) {
-          return 'chick_happy';
-        }
+        if (actionAnim.type === 'feed' && actionAnim.t > 0.42) return 'chick_happy';
       }
       if (sleeping) return 'chick_sleep';
       return breathFrame === 0 ? 'chick_idle_1' : 'chick_idle_2';
@@ -1171,7 +1221,6 @@ export function createSwampRenderer(canvas, store, audio, callbacks = {}) {
       return breathFrame === 0 ? 'juvenile_idle_1' : 'juvenile_idle_2';
     }
 
-    // Stage 3: Adult Balaeniceps rex
     if (actionAnim) {
       if (actionAnim.type === 'bow') return 'adult_bow';
       if (actionAnim.type === 'clatter') {
@@ -1187,77 +1236,304 @@ export function createSwampRenderer(canvas, store, audio, callbacks = {}) {
     return breathFrame === 0 ? 'adult_idle_1' : 'adult_idle_2';
   }
 
-  function drawPetAndNest(state) {
+  function drawWaterReflectionsAndIsland(pal, state, poseKey) {
+    // 1) Sun/Moon wave-distorted reflection column
+    ctx.fillStyle = pal.shimmer;
+    for (let row = 0; row < 20; row++) {
+      const wy = WATERLINE_Y + 4 + row * 6;
+      const sway = Math.round(Math.sin(elapsed * 2.3 + row * 0.85) * (3.5 + row * 0.35));
+      const w = Math.max(5, 28 - Math.floor(row * 1.1));
+      ctx.globalAlpha = Math.max(0.14, 0.56 - row * 0.024);
+      ctx.fillRect(Math.round(pal.celestialX - w / 2 + sway), wy, w, 2);
+    }
+    ctx.globalAlpha = 1;
+
+    // 2) Ambient horizontal water shimmer ripples
+    const isGoldenHour = pal.lanternGlow > 0 && pal.lanternGlow < 1;
+    ctx.fillStyle = isGoldenHour ? pal.shimmer : pal.foam;
+    for (let i = 0; i < 11; i++) {
+      const ry = WATERLINE_Y + 8 + i * 11;
+      const rx = Math.round(((i * 47 + elapsed * (5.5 + (i % 3) * 2.2)) % (WIDTH + 34)) - 22);
+      const rw = (isGoldenHour ? 18 : 11) + (i % 3) * 7;
+      ctx.globalAlpha = isGoldenHour ? 0.36 : 0.26;
+      ctx.fillRect(rx, ry, rw, 1);
+    }
+    ctx.globalAlpha = 1;
+
+    // 3) Occasional distant marsh splash ring
+    if (waterSplash) {
+      const p = waterSplash.t / waterSplash.duration;
+      ctx.save();
+      ctx.strokeStyle = pal.foam;
+      ctx.globalAlpha = Math.max(0, (1 - p) * 0.65);
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.ellipse(waterSplash.x, waterSplash.y, 3 + p * 14, 1.5 + p * 5, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      if (p < 0.35) {
+        const dropLift = Math.round(Math.sin((p / 0.35) * Math.PI) * 5);
+        ctx.fillStyle = PALETTE.white;
+        ctx.fillRect(Math.round(waterSplash.x - 1), Math.round(waterSplash.y - dropLift), 2, 2);
+      }
+      ctx.restore();
+    }
+
+    // 4) Wave-distorted mirrored reflection of the island & Shoebill silhouette below waterline!
+    const petSprite = getSpriteCanvas(poseKey);
+    if (petSprite) {
+      const stage = state.stage ?? 0;
+      const refScale = 3;
+      const rw = petSprite.width * refScale;
+      const rh = Math.round(petSprite.height * refScale * 0.42);
+      const rxBase = Math.round(120 - rw / 2);
+      const ryBase = 232;
+      const flip = stage >= 1 ? facingLeft : false;
+
+      ctx.save();
+      ctx.globalAlpha = 0.2;
+      // Soft island underside mirror shadow
+      drawPixelEllipse(ctx, 120, 236, 70, 12, pal.water[3]);
+      // Scanline wave-rippled inverted Shoebill reflection
+      const slices = 14;
+      const srcSliceH = petSprite.height / slices;
+      const dstSliceH = Math.max(2, Math.ceil(rh / slices));
+      for (let i = 0; i < slices; i++) {
+        const waveShift = Math.round(Math.sin(elapsed * 3.2 + i * 0.75) * (1.5 + i * 0.14));
+        const sy = Math.max(0, petSprite.height - (i + 1) * srcSliceH);
+        const dy = ryBase + i * dstSliceH;
+        if (dy > HEIGHT) break;
+        ctx.save();
+        if (flip) {
+          ctx.translate(rxBase + rw + waveShift, dy);
+          ctx.scale(-1, -1);
+          ctx.drawImage(petSprite, 0, sy, petSprite.width, srcSliceH, 0, -dstSliceH, rw, dstSliceH);
+        } else {
+          ctx.translate(rxBase + waveShift, dy);
+          ctx.scale(1, -1);
+          ctx.drawImage(petSprite, 0, sy, petSprite.width, srcSliceH, 0, -dstSliceH, rw, dstSliceH);
+        }
+        ctx.restore();
+      }
+      ctx.restore();
+    }
+
+    // 5) Floating lotus lily pads
+    const padBob1 = Math.round(Math.sin(elapsed * 1.6) * 1.5);
+    const padBob2 = Math.round(Math.sin(elapsed * 1.4 + 2.1) * 1.5);
+    drawSprite(ctx, 'lilypad', 16, 172 + padBob1, 1, false);
+    drawSprite(ctx, 'lilypad', 194, 178 + padBob2, 1, true);
+    drawSprite(ctx, 'lilypad', 14, 244 + padBob2, 1, false);
+
+    // 6) Animated concentric shoreline ripples around the island/nest
+    const rPhase1 = (elapsed * 0.42) % 1;
+    const rPhase2 = (elapsed * 0.42 + 0.5) % 1;
+    ctx.save();
+    ctx.strokeStyle = pal.foam;
+    ctx.lineWidth = 1;
+    for (const rp of [rPhase1, rPhase2]) {
+      ctx.globalAlpha = Math.sin(rp * Math.PI) * 0.36;
+      ctx.beginPath();
+      ctx.ellipse(120, 224, 78 + rp * 14, 21 + rp * 6, 0, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    // 7) Weathered mini-wooden pier planks on the lower-left bank
+    ctx.fillStyle = PALETTE.reedDark;
+    ctx.fillRect(36, 225, 3, 14);
+    ctx.fillRect(52, 228, 3, 13);
+    ctx.fillRect(28, 219, 36, 10);
+    ctx.fillStyle = PALETTE.reedBase;
+    for (let i = 0; i < 4; i++) {
+      const py = 219 + i * 3;
+      ctx.fillRect(29, py, 34, 2);
+      ctx.fillStyle = i % 2 === 0 ? PALETTE.reedLight : PALETTE.reedSun;
+      ctx.fillRect(30, py, 30, 1);
+      ctx.fillStyle = PALETTE.reedBase;
+    }
+    // Pier posts caps
+    ctx.fillStyle = PALETTE.ink;
+    ctx.fillRect(35, 216, 5, 5);
+    ctx.fillStyle = PALETTE.reedLight;
+    ctx.fillRect(36, 217, 3, 3);
+
+    // 8) Mossy Wetland Island centered at (120, 218)
+    const rippleExpand = Math.round(Math.sin(elapsed * 2.1) * 1.5);
+    ctx.globalAlpha = 0.3;
+    drawPixelEllipse(ctx, 120, 224, 82 + rippleExpand, 23, pal.foam);
+    ctx.globalAlpha = 1;
+
+    drawPixelEllipse(ctx, 120, 222, 76, 21, pal.islandEdge);
+    drawPixelEllipse(ctx, 120, 218, 72, 18, pal.islandMid);
+    drawPixelEllipse(ctx, 120, 215, 62, 14, pal.islandTop);
+
+    // Tiny shaded shoreline pebbles
+    const pebbles = [
+      [56, 226],
+      [63, 229],
+      [172, 228],
+      [182, 223],
+      [92, 234],
+      [148, 233],
+    ];
+    for (let i = 0; i < pebbles.length; i++) {
+      const [px, py] = pebbles[i];
+      ctx.fillStyle = PALETTE.ink;
+      ctx.fillRect(px - 1, py, 5, 3);
+      ctx.fillStyle = PALETTE.chickShadow;
+      ctx.fillRect(px, py, 3, 2);
+      ctx.fillStyle = PALETTE.chickLight;
+      ctx.fillRect(px, py, 2, 1);
+    }
+
+    // Lush swaying moss tufts
+    const breeze = Math.round(Math.sin(elapsed * 2.2) * 1);
+    ctx.fillStyle = PALETTE.marshBright;
+    const tufts = [
+      [58, 214],
+      [74, 224],
+      [96, 229],
+      [142, 229],
+      [164, 223],
+      [178, 214],
+      [66, 206],
+      [170, 206],
+    ];
+    for (let i = 0; i < tufts.length; i++) {
+      const [tx, ty] = tufts[i];
+      ctx.fillRect(tx, ty + 1, 1, 2);
+      ctx.fillRect(tx + breeze, ty - 1, 1, 2);
+      ctx.fillRect(tx + 2, ty, 1, 3);
+    }
+
+    // Swaying meadow wildflowers (cream daisies, lotus pink, golden buttercups)
+    const flowers = [
+      [68, 218, PALETTE.lotusLight],
+      [84, 227, PALETTE.white],
+      [154, 226, PALETTE.amberBright],
+      [168, 216, PALETTE.lotusLight],
+      [56, 220, PALETTE.amberBright],
+      [144, 231, PALETTE.white],
+      [104, 232, PALETTE.lotusBright],
+    ];
+    for (let i = 0; i < flowers.length; i++) {
+      const [fx, fy, col] = flowers[i];
+      const sw = i % 2 === 0 ? breeze : -breeze;
+      ctx.fillStyle = PALETTE.marshDark;
+      ctx.fillRect(fx, fy + 2, 1, 2);
+      ctx.fillStyle = col;
+      ctx.fillRect(fx + sw, fy, 2, 2);
+    }
+
+    // 9) Cozy Marsh Lantern on curved wooden post (dusk & night volumetric amber glow!)
+    if (pal.lanternGlow > 0) {
+      const lx = 172;
+      const ly = 174;
+      const pulse = 0.88 + 0.12 * Math.sin(elapsed * 4.2);
+      const g = pal.lanternGlow * pulse;
+      const gx = lx + 22; // center of glowing bulb at scale=2
+      const gy = ly + 20;
+      ctx.save();
+      // 4 concentric warm amber pixel rings
+      ctx.globalAlpha = 0.12 * g;
+      drawPixelEllipse(ctx, gx, gy, 44, 34, '#ff9436');
+      ctx.globalAlpha = 0.18 * g;
+      drawPixelEllipse(ctx, gx, gy, 30, 23, '#ffbc52');
+      ctx.globalAlpha = 0.25 * g;
+      drawPixelEllipse(ctx, gx, gy, 18, 14, '#ffe285');
+      ctx.globalAlpha = 0.34 * g;
+      drawPixelEllipse(ctx, gx, gy, 9, 8, '#fff7cc');
+      // Soft golden lantern reflection dancing on the water below
+      ctx.globalAlpha = 0.28 * g;
+      ctx.fillStyle = '#ffcf6e';
+      const sw = Math.round(Math.sin(elapsed * 3.1) * 2);
+      ctx.fillRect(gx - 8 + sw, 234, 16, 2);
+      ctx.fillRect(gx - 5 - sw, 239, 10, 2);
+      ctx.fillRect(gx - 3 + sw, 244, 6, 1);
+      ctx.restore();
+      drawSprite(ctx, 'lantern', lx, ly, 2, false);
+    }
+
+    // 10) Dirty algae spots when habitat < 70
+    const algaeCount = getAlgaeCount(state);
+    for (let i = 0; i < algaeCount; i++) {
+      const slot = ALGAE_SLOTS[i];
+      const bobY = Math.round(Math.sin(elapsed * 2 + slot.phase) * 2);
+      drawSprite(ctx, 'algae', slot.x, slot.y + bobY, 2, i % 2 === 1);
+      const bPhase = (elapsed * 1.2 + slot.phase) % 1;
+      ctx.fillStyle = PALETTE.marshBright;
+      ctx.fillRect(
+        Math.round(slot.x + 18 + Math.sin(elapsed * 4 + i) * 4),
+        Math.round(slot.y + bobY - bPhase * 11),
+        2,
+        2
+      );
+    }
+  }
+
+  function drawPetAndNest(state, poseKey) {
     const stage = state.stage ?? 0;
-    const poseKey = resolvePetPose(state);
     const sprite = getSpriteCanvas(poseKey);
     if (!sprite) return;
 
     const petScale = 3;
     const sw = sprite.width * petScale;
-    const sh = sprite.height * petScale;
 
     // Warm golden aura behind egg/pet when warming
     if (warmAura) {
       const p = warmAura.t / warmAura.duration;
-      const alpha = Math.sin(p * Math.PI) * 0.45;
+      const alpha = Math.sin(p * Math.PI) * 0.48;
       ctx.save();
       ctx.globalAlpha = alpha;
-      drawPixelEllipse(ctx, 90, 144, 34 + Math.round(p * 8), 26 + Math.round(p * 6), '#ffd24c');
-      drawPixelEllipse(ctx, 90, 144, 24 + Math.round(p * 5), 18 + Math.round(p * 4), '#fff3b0');
+      drawPixelEllipse(ctx, 120, 188, 46 + Math.round(p * 12), 34 + Math.round(p * 8), '#ffd24c');
+      drawPixelEllipse(ctx, 120, 188, 32 + Math.round(p * 8), 24 + Math.round(p * 6), '#fff3b0');
       ctx.restore();
     }
 
     // Evolution / Hatch radiant light pillar behind pet
     if (lightBeam) {
       const p = lightBeam.t / lightBeam.duration;
-      const alpha = Math.sin(p * Math.PI) * 0.38;
-      const bw = Math.round(28 + Math.sin(p * Math.PI) * 30);
+      const alpha = Math.sin(p * Math.PI) * 0.4;
+      const bw = Math.round(36 + Math.sin(p * Math.PI) * 42);
       ctx.save();
       ctx.globalAlpha = alpha;
       ctx.fillStyle = lightBeam.color;
-      ctx.fillRect(Math.round(90 - bw / 2), 0, bw, 174);
-      ctx.globalAlpha = alpha * 0.8;
-      ctx.fillStyle = '#ffffff';
-      ctx.fillRect(Math.round(90 - bw / 4), 0, Math.round(bw / 2), 174);
+      ctx.fillRect(Math.round(120 - bw / 2), 0, bw, 228);
+      ctx.globalAlpha = alpha * 0.85;
+      ctx.fillStyle = '#fffaf0';
+      ctx.fillRect(Math.round(120 - bw / 4), 0, Math.round(bw / 2), 228);
       ctx.restore();
     }
 
-    // Woven papyrus nest for Stage 0 (Egg) and Stage 1 (Chick)
+    // Woven 16-bit papyrus nest for Stage 0 (Egg) and Stage 1 (Chick)
     if (stage <= 1) {
-      drawSprite(ctx, 'nest', 48, 142, 3, false);
+      drawSprite(ctx, 'nest', 60, 182, 3, false);
     }
 
-    // Character base position
-    let petX = Math.round(90 - sw / 2);
-    let petY =
-      stage === 0 ? 114 : stage === 1 ? 108 : stage === 2 ? 92 : 86;
+    let petX = Math.round(120 - sw / 2);
+    let petY = stage === 0 ? 142 : stage === 1 ? 126 : stage === 2 ? 112 : 102;
 
-    // Pixel-snapped motion offsets for wobble, shiver, clatter, happy hop
     let offsetX = 0;
     let offsetY = 0;
 
-    if (stage === 0) {
-      // Gentle cold shiver if eggWarmth is low
-      if ((state.eggWarmth ?? 50) < 40 && !actionAnim) {
-        offsetX += Math.round(Math.sin(elapsed * 28) * 1);
-      }
+    if (stage === 0 && (state.eggWarmth ?? 50) < 40 && !actionAnim) {
+      offsetX += Math.round(Math.sin(elapsed * 28) * 1.5);
     }
 
     if (actionAnim) {
       const t = actionAnim.t;
       if (actionAnim.type === 'wobble') {
-        offsetX += Math.round(Math.sin(t * 28) * 2.5 * (1 - t / actionAnim.duration));
+        offsetX += Math.round(Math.sin(t * 28) * 3.5 * (1 - t / actionAnim.duration));
       } else if (actionAnim.type === 'hatch') {
-        const intensity = t < 0.6 ? 3.5 : 1.5;
+        const intensity = t < 0.6 ? 4.5 : 2;
         offsetX += Math.round(Math.sin(t * 48) * intensity);
-        offsetY -= Math.round(Math.abs(Math.sin(t * 16)) * 3);
+        offsetY -= Math.round(Math.abs(Math.sin(t * 16)) * 4);
       } else if (actionAnim.type === 'clatter') {
-        offsetX += Math.round(Math.sin(t * 50) * 1.5);
+        offsetX += Math.round(Math.sin(t * 50) * 2);
       } else if (actionAnim.type === 'happy') {
-        offsetY -= Math.round(Math.abs(Math.sin(t * 9)) * 5);
+        offsetY -= Math.round(Math.abs(Math.sin(t * 9)) * 7);
       } else if (actionAnim.type === 'bow') {
-        offsetY += Math.round(Math.sin((t / actionAnim.duration) * Math.PI) * 2);
+        offsetY += Math.round(Math.sin((t / actionAnim.duration) * Math.PI) * 3);
       }
     }
 
@@ -1267,18 +1543,35 @@ export function createSwampRenderer(canvas, store, audio, callbacks = {}) {
     const flip = stage >= 1 ? facingLeft : false;
     drawSprite(ctx, poseKey, petX, petY, petScale, flip);
 
-    // Subtle foreground nest straw overlapping bottom edge of egg so it sits INSIDE the nest
-    if (stage === 0) {
-      ctx.fillStyle = PALETTE.reedBase;
-      ctx.fillRect(66, 163, 48, 3);
-      ctx.fillStyle = PALETTE.reedLight;
-      ctx.fillRect(72, 164, 12, 2);
-      ctx.fillRect(92, 163, 14, 2);
-      ctx.fillStyle = PALETTE.reedDark;
-      ctx.fillRect(70, 166, 40, 2);
+    // Periodic cute pixel-perfect eye-blink overlay during idle poses!
+    if (elapsed < blinkUntil && EYE_BLINK_BOXES[poseKey] && !state.sleeping && !actionAnim) {
+      const eb = EYE_BLINK_BOXES[poseKey];
+      const ex = flip ? sprite.width - eb.x - eb.w : eb.x;
+      ctx.fillStyle = eb.lid;
+      ctx.fillRect(petX + ex * petScale, petY + eb.y * petScale, eb.w * petScale, eb.h * petScale);
+      ctx.fillStyle = PALETTE.inkDark;
+      ctx.fillRect(
+        petX + ex * petScale,
+        petY + (eb.y + 1) * petScale,
+        eb.w * petScale,
+        petScale
+      );
     }
 
-    // Active Hat for Stages 1-3
+    // Foreground woven nest rim overlapping bottom edge of egg so it sits INSIDE the nest
+    if (stage === 0) {
+      ctx.fillStyle = PALETTE.reedBase;
+      ctx.fillRect(88, 212, 64, 5);
+      ctx.fillStyle = PALETTE.reedLight;
+      ctx.fillRect(94, 213, 18, 2);
+      ctx.fillRect(122, 212, 20, 2);
+      ctx.fillStyle = PALETTE.reedSun;
+      ctx.fillRect(108, 214, 12, 2);
+      ctx.fillStyle = PALETTE.reedDark;
+      ctx.fillRect(92, 217, 56, 3);
+    }
+
+    // Active 16-bit Hat cleanly anchored on head for Stages 1-3
     const hatId = state.activeHat;
     if (stage >= 1 && hatId && hatId !== 'none') {
       const hatKey = `hat_${hatId}`;
@@ -1290,35 +1583,35 @@ export function createSwampRenderer(canvas, store, audio, callbacks = {}) {
         const hh = hatCanvas.height * hatScale;
         const headCol = flip ? sprite.width - anchor.cx : anchor.cx;
         const hatX = Math.round(petX + headCol * petScale - hw / 2);
-        const hatY = Math.round(petY + anchor.topY * petScale - hh + 4);
+        const hatY = Math.round(petY + anchor.topY * petScale - hh + 5);
         drawSprite(ctx, hatKey, hatX, hatY, hatScale, flip);
       }
     }
   }
 
   function drawForegroundAndEffects(pal) {
-    // Swaying foreground papyrus reeds framing left & right edges
-    const swayL = Math.round(Math.sin(elapsed * 1.5) * 1.4);
-    const swayR = Math.round(Math.sin(elapsed * 1.5 + 1.4) * 1.4);
-    drawSprite(ctx, 'reed_left', -4 + swayL, 126, 2, false);
-    drawSprite(ctx, 'reed_left', 6 + swayL, 148, 2, false);
-    drawSprite(ctx, 'reed_right', 160 + swayR, 126, 2, false);
-    drawSprite(ctx, 'reed_right', 150 + swayR, 148, 2, false);
+    // Soft foreground framing reeds swaying gently
+    const swayL = Math.round(Math.sin(elapsed * 1.45) * 1.8);
+    const swayR = Math.round(Math.sin(elapsed * 1.45 + 1.5) * 1.8);
+    drawSprite(ctx, 'reed_left', -6 + swayL, 174, 2, false);
+    drawSprite(ctx, 'reed_left', 8 + swayL, 204, 2, false);
+    drawSprite(ctx, 'reed_right', 214 + swayR, 174, 2, false);
+    drawSprite(ctx, 'reed_right', 200 + swayR, 204, 2, false);
 
-    // Floating golden pollen motes during day/dawn/dusk
+    // Floating golden pollen motes by day/dawn/dusk
     if (pal.pollen > 0) {
       ctx.save();
       for (let i = 0; i < pollenMotes.length; i++) {
         const m = pollenMotes[i];
         const shimmer = 0.45 + 0.55 * Math.sin(elapsed * 2.6 + m.phase);
-        ctx.globalAlpha = shimmer * pal.pollen * 0.72;
-        ctx.fillStyle = m.big ? '#fff4b8' : '#ffd878';
+        ctx.globalAlpha = shimmer * pal.pollen * 0.74;
+        ctx.fillStyle = m.big ? '#fff5be' : '#ffda78';
         ctx.fillRect(Math.round(m.x), Math.round(m.y), m.big ? 2 : 1, m.big ? 2 : 1);
       }
       ctx.restore();
     }
 
-    // Peaceful drifting dragonflies & butterflies during day/dawn
+    // Peaceful animated 16-bit dragonfly & butterfly by day/dawn
     if (pal.insects > 0) {
       for (let i = 0; i < insects.length; i++) {
         const ins = insects[i];
@@ -1341,38 +1634,37 @@ export function createSwampRenderer(canvas, store, audio, callbacks = {}) {
         const fy = Math.round(f.y + Math.sin(elapsed * 1.6 + f.phase) * f.ampY);
         const fx = Math.round(f.x);
         ctx.save();
-        // Soft warm amber halo around each firefly
-        ctx.globalAlpha = Math.min(0.4, pulse * pal.fireflies * 0.36);
-        drawPixelEllipse(ctx, fx + 3, fy + 3, 5, 5, '#ffd466');
+        ctx.globalAlpha = Math.min(0.42, pulse * pal.fireflies * 0.36);
+        drawPixelEllipse(ctx, fx + 4, fy + 4, 7, 7, '#ffd466');
         ctx.globalAlpha = Math.min(1, pulse * pal.fireflies);
         drawSprite(ctx, 'firefly', fx, fy, 1, false);
         ctx.restore();
       }
     }
 
-    // Sparkling water wash wave (clean effect)
+    // Sparkling double water wash wave (clean effect)
     if (cleanWave) {
       const p = cleanWave.t / cleanWave.duration;
-      const wx = Math.round(-26 + p * (WIDTH + 52));
+      const wx = Math.round(-36 + p * (WIDTH + 72));
       ctx.save();
       ctx.globalAlpha = Math.sin(p * Math.PI) * 0.65;
       ctx.fillStyle = PALETTE.waterBright;
-      ctx.fillRect(wx, 114, 12, 96);
+      ctx.fillRect(wx, WATERLINE_Y + 4, 16, HEIGHT - WATERLINE_Y);
       ctx.fillStyle = PALETTE.white;
-      ctx.fillRect(wx + 4, 114, 4, 96);
+      ctx.fillRect(wx + 5, WATERLINE_Y + 4, 5, HEIGHT - WATERLINE_Y);
       ctx.restore();
     }
 
-    // Tossed lungfish parabolic arc
+    // Tossed 16-bit lungfish parabolic arc
     if (tossedFish) {
       const p = tossedFish.t / tossedFish.duration;
       const fx = tossedFish.startX + (tossedFish.targetX - tossedFish.startX) * p;
       const linearY = tossedFish.startY + (tossedFish.targetY - tossedFish.startY) * p;
-      const arcLift = Math.sin(p * Math.PI) * 66;
-      drawSprite(ctx, tossedFish.spriteKey, fx - 12, linearY - arcLift - 8, 2, false);
+      const arcLift = Math.sin(p * Math.PI) * 88;
+      drawSprite(ctx, tossedFish.spriteKey, fx - 18, linearY - arcLift - 12, 2, false);
     }
 
-    // Comic shockwave / celebration rings
+    // Comic shockwave & celebration rings
     for (let i = 0; i < rings.length; i++) {
       const r = rings[i];
       if (r.delay > 0) continue;
@@ -1388,7 +1680,7 @@ export function createSwampRenderer(canvas, store, audio, callbacks = {}) {
       ctx.restore();
     }
 
-    // Particles
+    // Rich sprite & pixel particles
     for (let i = 0; i < particles.length; i++) {
       const p = particles[i];
       const alpha = Math.min(1, p.life / Math.min(0.35, p.maxLife));
@@ -1405,7 +1697,7 @@ export function createSwampRenderer(canvas, store, audio, callbacks = {}) {
       ctx.restore();
     }
 
-    // Crisp pixel floating texts
+    // Bold crisp pixel floating texts
     for (let i = 0; i < floatingTexts.length; i++) {
       const ft = floatingTexts[i];
       const alpha = Math.min(1, ft.life / Math.min(0.4, ft.maxLife));
@@ -1420,11 +1712,12 @@ export function createSwampRenderer(canvas, store, audio, callbacks = {}) {
     const state = readState();
     const themeKey = resolveTimeTheme(state.timeTheme);
     const pal = TIME_PALETTES[themeKey] || TIME_PALETTES.day;
+    const poseKey = resolvePetPose(state);
 
     ctx.imageSmoothingEnabled = false;
-    drawSkyAndHorizon(pal);
-    drawWaterAndIsland(pal, state);
-    drawPetAndNest(state);
+    drawSkyAndSavannaHorizon(themeKey, pal);
+    drawWaterReflectionsAndIsland(pal, state, poseKey);
+    drawPetAndNest(state, poseKey);
     drawForegroundAndEffects(pal);
   }
 

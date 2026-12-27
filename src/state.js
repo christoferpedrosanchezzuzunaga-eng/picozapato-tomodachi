@@ -64,6 +64,7 @@ function createDefaultState(now = Date.now()) {
     sleeping: false,
     demoFastMode: false,
     soundEnabled: true,
+    musicEnabled: true,
     timeTheme: 'auto',
     lastTickAt: now,
     createdAt: now,
@@ -143,6 +144,7 @@ function migrateAndSanitize(raw) {
     sleeping: stage >= 1 ? Boolean(raw.sleeping) : false,
     demoFastMode: Boolean(raw.demoFastMode),
     soundEnabled: typeof raw.soundEnabled === 'boolean' ? raw.soundEnabled : true,
+    musicEnabled: typeof raw.musicEnabled === 'boolean' ? raw.musicEnabled : true,
     timeTheme,
     lastTickAt,
     createdAt,
@@ -605,6 +607,12 @@ export function createStore() {
     return getState();
   }
 
+  function setMusicEnabled(bool) {
+    state.musicEnabled = Boolean(bool);
+    notifyChange();
+    return getState();
+  }
+
   function setTimeTheme(mode) {
     if (!VALID_THEMES.includes(mode)) return getState();
     state.timeTheme = mode;
@@ -645,6 +653,7 @@ export function createStore() {
     setName,
     setDemoFastMode,
     setSoundEnabled,
+    setMusicEnabled,
     setTimeTheme,
     resetSave,
   };

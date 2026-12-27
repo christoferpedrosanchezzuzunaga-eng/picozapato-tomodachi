@@ -7,7 +7,7 @@
 import { createStore } from './state.js';
 import { BOOK_PAGES, HATS, STAGE_NAMES } from './bookData.js';
 import { createAudio } from './audio.js';
-import { drawSprite, drawPixelIcon } from './sprites.js';
+import { drawSprite, drawPixelIcon, getSpriteCanvas } from './sprites.js';
 import { createSwampRenderer } from './renderer.js';
 import { MINIGAMES, createMinigameManager } from './minigames.js';
 
@@ -46,6 +46,7 @@ const el = {
 
   swampCanvas: document.getElementById('swamp-canvas'),
   chipSleep: document.getElementById('chip-sleep'),
+  chipMusic: document.getElementById('chip-music'),
   chipDemo: document.getElementById('chip-demo'),
   toastStack: document.getElementById('toast-stack'),
   stageHint: document.getElementById('stage-hint'),
@@ -82,7 +83,10 @@ const el = {
   hatsStageHint: document.getElementById('hats-stage-hint'),
   hatsGrid: document.getElementById('hats-grid'),
   toggleDemo: document.getElementById('toggle-demo'),
+  toggleMusic: document.getElementById('toggle-music'),
   toggleSound: document.getElementById('toggle-sound'),
+  musicNowPlaying: document.getElementById('music-now-playing'),
+  musicTrackLabel: document.getElementById('music-track-label'),
   renameForm: document.getElementById('rename-form'),
   inputPetName: document.getElementById('input-pet-name'),
   themeChips: document.getElementById('theme-chips'),
@@ -101,13 +105,47 @@ function ensureAudioUnlock() {
   if (audioUnlocked) return;
   audioUnlocked = true;
   audio.unlock();
+  if (typeof audio.syncWithState === 'function') {
+    audio.syncWithState();
+  }
+  updateMusicTrackUI();
+  window.setTimeout(updateMusicTrackUI, 150);
 }
 
 document.addEventListener('pointerdown', ensureAudioUnlock, { passive: true });
 document.addEventListener('keydown', ensureAudioUnlock, { passive: true });
 
 /**
- * Draws a pixel icon into a small HUD/modal canvas with integer scaling.
+ * Updates the 16-bit soundtrack indicator in Settings and the subtle stage chip.
+ */
+function updateMusicTrackUI() {
+  const state = store.getState();
+  const musicOn = state.musicEnabled !== false;
+  const info = typeof audio.getMusicTrackInfo === 'function' ? audio.getMusicTrackInfo() : null;
+  const title = (info && info.title) || (state.stage === 0 || state.sleeping ? 'Nana del Humedal' : 'Brisa de Papiros');
+
+  if (el.musicNowPlaying && el.musicTrackLabel) {
+    el.musicNowPlaying.classList.toggle('is-muted', !musicOn);
+    if (!musicOn) {
+      el.musicTrackLabel.textContent = 'Música en pausa';
+    } else if (info && info.playing) {
+      el.musicTrackLabel.textContent = `${title}`;
+    } else {
+      el.musicTrackLabel.textContent = `${title} (toca para iniciar)`;
+    }
+  }
+
+  if (el.chipMusic) {
+    const showChip = musicOn && Boolean(info && info.playing);
+    el.chipMusic.classList.toggle('hidden', !showChip);
+    if (showChip) {
+      el.chipMusic.textContent = `♪ ${title}`;
+    }
+  }
+}
+
+/**
+ * Draws a pixel icon into a small HUD/modal canvas with exact integer scaling.
  */
 function paintIconCanvas(canvas, iconId) {
   if (!canvas) return;
@@ -116,10 +154,14 @@ function paintIconCanvas(canvas, iconId) {
   ctx.imageSmoothingEnabled = false;
   ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-  // Use crisp scale fitted to canvas size (icons are typically 12x12 or 16x16)
-  const scale = Math.max(1, Math.floor(Math.min(canvas.width, canvas.height) / 16));
-  const offset = Math.floor((canvas.width - 16 * scale) / 2);
-  drawPixelIcon(ctx, iconId, Math.max(0, offset), Math.max(0, offset), scale);
+  const key = iconId && iconId.startsWith('icon_') ? iconId : `icon_${iconId}`;
+  const sprite = typeof getSpriteCanvas === 'function' ? getSpriteCanvas(key) : null;
+  const baseW = sprite ? sprite.width : 16;
+  const baseH = sprite ? sprite.height : 16;
+  const scale = Math.max(1, Math.floor(Math.min(canvas.width / baseW, canvas.height / baseH)));
+  const offsetX = Math.floor((canvas.width - baseW * scale) / 2);
+  const offsetY = Math.floor((canvas.height - baseH * scale) / 2);
+  drawPixelIcon(ctx, iconId, Math.max(0, offsetX), Math.max(0, offsetY), scale);
 }
 
 /**
@@ -282,6 +324,9 @@ function closeModal(silent = false) {
   if (activeModal === 'games' && minigameManager.isActive()) {
     minigameManager.close();
   }
+  if (typeof audio.syncWithState === 'function') {
+    audio.syncWithState();
+  }
 
   el.modalBook.classList.add('hidden');
   el.modalGames.classList.add('hidden');
@@ -292,17 +337,22 @@ function closeModal(silent = false) {
   el.gamesTitle.textContent = 'Minijuegos';
   disarmReset();
   activeModal = null;
+  updateMusicTrackUI();
 }
 
 function showGamesSelectorView() {
   if (minigameManager.isActive()) {
     minigameManager.close();
   }
+  if (typeof audio.syncWithState === 'function') {
+    audio.syncWithState();
+  }
   el.minigameMount.classList.add('hidden');
   el.gamesSelector.classList.remove('hidden');
   el.btnGamesBack.classList.add('hidden');
   el.gamesTitle.textContent = 'Minijuegos';
   renderGamesSelector();
+  updateMusicTrackUI();
 }
 
 function launchMinigame(gameMeta) {
@@ -313,6 +363,7 @@ function launchMinigame(gameMeta) {
   el.btnGamesBack.classList.remove('hidden');
   el.gamesTitle.textContent = gameMeta.title;
   minigameManager.open(gameMeta.id);
+  updateMusicTrackUI();
 }
 
 /* ==========================================================================
@@ -331,13 +382,14 @@ function renderHUD(state) {
   el.gamesFishCount.textContent = String(state.fish);
   el.settingsFishCount.textContent = String(state.fish);
 
-  const desiredAudioIcon = state.soundEnabled ? 'sound_on' : 'sound_off';
+  const masterAudioOn = Boolean(state.soundEnabled || state.musicEnabled !== false);
+  const desiredAudioIcon = masterAudioOn ? 'sound_on' : 'sound_off';
   if (desiredAudioIcon !== lastAudioIconId) {
     lastAudioIconId = desiredAudioIcon;
     el.audioIcon.dataset.icon = desiredAudioIcon;
     paintIconCanvas(el.audioIcon, desiredAudioIcon);
   }
-  el.btnAudio.setAttribute('aria-pressed', String(state.soundEnabled));
+  el.btnAudio.setAttribute('aria-pressed', String(masterAudioOn));
 
   // Stat Strip (Stage 0 Egg vs Stage 1-3 Bird)
   const isEgg = state.stage === 0;
@@ -399,6 +451,11 @@ function renderHUD(state) {
     el.bookBadge.textContent = String(unseenCount);
   }
 
+  if (!minigameManager.isActive() && typeof audio.syncWithState === 'function') {
+    audio.syncWithState();
+  }
+  updateMusicTrackUI();
+
   // Refresh open modal content smoothly
   if (activeModal === 'book') {
     renderBookModal();
@@ -431,8 +488,8 @@ function renderBookModal() {
     const iconBox = document.createElement('div');
     iconBox.className = 'book-icon-box';
     const iconCanvas = document.createElement('canvas');
-    iconCanvas.width = 32;
-    iconCanvas.height = 32;
+    iconCanvas.width = 48;
+    iconCanvas.height = 48;
     iconCanvas.className = 'pixel-icon';
     paintIconCanvas(iconCanvas, page.iconId);
     iconBox.appendChild(iconCanvas);
@@ -562,7 +619,15 @@ function paintHatPreview(canvas, hatId) {
   }
 
   const spriteKey = `hat_${hatId}`;
-  drawSprite(ctx, spriteKey, 8, 8, 2);
+  const sprite = typeof getSpriteCanvas === 'function' ? getSpriteCanvas(spriteKey) : null;
+  if (sprite) {
+    const scale = Math.max(1, Math.floor(Math.min((canvas.width - 4) / sprite.width, (canvas.height - 4) / sprite.height)));
+    const x = Math.floor((canvas.width - sprite.width * scale) / 2);
+    const y = Math.floor((canvas.height - sprite.height * scale) / 2);
+    drawSprite(ctx, spriteKey, x, y, scale);
+  } else {
+    drawSprite(ctx, spriteKey, 8, 8, 2);
+  }
 }
 
 function renderSettingsModal() {
@@ -570,7 +635,9 @@ function renderSettingsModal() {
 
   el.settingsFishCount.textContent = String(state.fish);
   el.toggleDemo.setAttribute('aria-checked', String(state.demoFastMode));
+  el.toggleMusic.setAttribute('aria-checked', String(state.musicEnabled !== false));
   el.toggleSound.setAttribute('aria-checked', String(state.soundEnabled));
+  updateMusicTrackUI();
 
   if (document.activeElement !== el.inputPetName) {
     el.inputPetName.value = state.name;
@@ -763,8 +830,17 @@ el.btnRename.addEventListener('click', () => {
 
 el.btnAudio.addEventListener('click', () => {
   ensureAudioUnlock();
-  const next = !store.getState().soundEnabled;
+  const state = store.getState();
+  const anyEnabled = Boolean(state.soundEnabled || state.musicEnabled !== false);
+  const next = !anyEnabled;
   store.setSoundEnabled(next);
+  if (typeof store.setMusicEnabled === 'function') {
+    store.setMusicEnabled(next);
+  }
+  if (typeof audio.syncWithState === 'function') {
+    audio.syncWithState();
+  }
+  updateMusicTrackUI();
   if (next) {
     audio.playTap();
   }
@@ -776,6 +852,20 @@ el.toggleDemo.addEventListener('click', () => {
   store.setDemoFastMode(next);
   audio.playTap();
   showToast(next ? '⚡ Modo Demo Rápido activado (x2.5)' : 'Modo Demo desactivado');
+});
+
+el.toggleMusic.addEventListener('click', () => {
+  ensureAudioUnlock();
+  const current = store.getState().musicEnabled !== false;
+  const next = !current;
+  if (typeof store.setMusicEnabled === 'function') {
+    store.setMusicEnabled(next);
+  }
+  if (typeof audio.syncWithState === 'function') {
+    audio.syncWithState();
+  }
+  updateMusicTrackUI();
+  audio.playTap();
 });
 
 el.toggleSound.addEventListener('click', () => {

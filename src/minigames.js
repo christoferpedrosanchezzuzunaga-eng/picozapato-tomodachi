@@ -19,6 +19,59 @@ export const MINIGAMES = [
 
 const ROUND_DURATION_SEC = 25;
 const STYLE_ELEMENT_ID = 'picozapato-minigames-styles';
+const CANVAS_W = 240;
+const CANVAS_H = 270;
+
+const BAYER_4X4 = [
+  [0, 8, 2, 10],
+  [12, 4, 14, 6],
+  [3, 11, 1, 9],
+  [15, 7, 13, 5],
+];
+
+function hexToRgb(hex) {
+  const clean = hex.replace('#', '');
+  const n = parseInt(clean, 16);
+  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+}
+
+function createBayerGradientCanvas(width, height, colorStops) {
+  if (typeof document === 'undefined') return null;
+  const off = document.createElement('canvas');
+  off.width = width;
+  off.height = height;
+  const octx = off.getContext('2d');
+  octx.imageSmoothingEnabled = false;
+
+  const img = octx.createImageData(width, height);
+  const data = img.data;
+  const parsed = colorStops.map(([pos, hex]) => [pos, hexToRgb(hex)]);
+
+  for (let y = 0; y < height; y++) {
+    const t = height > 1 ? y / (height - 1) : 0;
+    let segIdx = 0;
+    for (let i = 0; i < parsed.length - 1; i++) {
+      if (t >= parsed[i][0]) segIdx = i;
+    }
+    const [p0, c0] = parsed[segIdx];
+    const [p1, c1] = parsed[Math.min(parsed.length - 1, segIdx + 1)];
+    const localT = p1 > p0 ? Math.max(0, Math.min(1, (t - p0) / (p1 - p0))) : 0;
+
+    const bayerRow = BAYER_4X4[y & 3];
+    for (let x = 0; x < width; x++) {
+      const threshold = (bayerRow[x & 3] + 0.5) / 16;
+      const col = localT > threshold ? c1 : c0;
+      const idx = (y * width + x) * 4;
+      data[idx] = col[0];
+      data[idx + 1] = col[1];
+      data[idx + 2] = col[2];
+      data[idx + 3] = 255;
+    }
+  }
+
+  octx.putImageData(img, 0, 0);
+  return off;
+}
 
 function ensureStyles() {
   if (typeof document === 'undefined') return;
@@ -48,12 +101,12 @@ function ensureStyles() {
       align-items: center;
       justify-content: space-between;
       gap: 6px;
-      background: linear-gradient(180deg, #422e21 0%, #2f2118 100%);
+      background: linear-gradient(180deg, #463123 0%, #302118 100%);
       border: 2px solid #c9934b;
-      box-shadow: inset 0 2px 0 #5b402e, inset 0 -2px 0 #1f140e, 0 2px 0 #1a110c;
-      padding: 4px 6px;
+      box-shadow: inset 0 2px 0 #624632, inset 0 -2px 0 #1f140e, 0 2px 0 #1a110c;
+      padding: 6px 8px;
       border-radius: 6px;
-      min-height: 44px;
+      min-height: 38px;
       box-sizing: border-box;
     }
 
@@ -72,9 +125,9 @@ function ensureStyles() {
       border: 2px solid #7c583b;
       border-radius: 4px;
       padding: 3px 6px;
-      font-size: 12px;
-      font-weight: 700;
-      line-height: 1.2;
+      font-size: 11.5px;
+      font-weight: 800;
+      line-height: 1.15;
       white-space: nowrap;
       color: #f7edd2;
     }
@@ -86,52 +139,34 @@ function ensureStyles() {
     }
 
     .mg-pill--combo {
-      background: #592e1b;
-      border-color: #f4c164;
-      color: #fff0b8;
-      transition: transform 0.1s ease;
+      background: #2b1e15;
+      border-color: #7c583b;
+      color: #cbb595;
+      transition: transform 0.1s ease, background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
     }
 
-    .mg-pill--combo.is-hidden {
-      display: none;
+    .mg-pill--combo.is-warm {
+      background: #4f3314;
+      border-color: #f0be59;
+      color: #ffebaa;
+      box-shadow: 0 0 8px rgba(240, 190, 89, 0.28);
+    }
+
+    .mg-pill--combo.is-hot {
+      background: #662d1b;
+      border-color: #ff9a6b;
+      color: #fff2c2;
+      box-shadow: 0 0 10px rgba(240, 122, 78, 0.42);
     }
 
     .mg-pill--combo.is-pop {
-      transform: scale(1.14);
+      transform: scale(1.12);
     }
 
     .mg-pill--danger {
       background: #4e211b;
       border-color: #e07155;
       color: #ffbeb0;
-    }
-
-    .mg-exit-btn {
-      appearance: none;
-      border: 2px solid #c9934b;
-      background: linear-gradient(180deg, #593d2b 0%, #3e2b1f 100%);
-      color: #f7edd2;
-      font-family: inherit;
-      font-size: 14px;
-      font-weight: 800;
-      width: 44px;
-      height: 44px;
-      min-width: 44px;
-      min-height: 44px;
-      border-radius: 5px;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      cursor: pointer;
-      padding: 0;
-      box-shadow: 0 2px 0 #1f140e, inset 0 1px 0 rgba(255, 236, 200, 0.22);
-      touch-action: manipulation;
-      box-sizing: border-box;
-    }
-
-    .mg-exit-btn:active {
-      transform: translateY(2px);
-      box-shadow: none;
     }
 
     .mg-timer-track {
@@ -170,7 +205,7 @@ function ensureStyles() {
       border-radius: 8px;
       padding: 4px;
       box-sizing: border-box;
-      box-shadow: inset 0 0 0 2px #523826, 0 3px 0 #1b120c;
+      box-shadow: inset 0 0 0 2px #573b28, 0 3px 0 #1b120c;
       overflow: hidden;
     }
 
@@ -185,15 +220,15 @@ function ensureStyles() {
     }
 
     .mg-canvas--fishing {
-      width: min(100%, 310px, calc(45dvh * 180 / 220));
+      width: min(100%, 312px, calc(46dvh * 240 / 270));
       height: auto;
-      aspect-ratio: 180 / 220;
+      aspect-ratio: 240 / 270;
     }
 
     .mg-canvas--rhythm {
-      width: min(100%, 310px, calc(44dvh * 180 / 210));
+      width: min(100%, 312px, calc(45dvh * 240 / 270));
       height: auto;
-      aspect-ratio: 180 / 210;
+      aspect-ratio: 240 / 270;
     }
 
     .mg-controls {
@@ -216,7 +251,7 @@ function ensureStyles() {
       font-weight: 900;
       letter-spacing: 1px;
       text-shadow: 0 2px 0 #5b2514;
-      box-shadow: 0 4px 0 #592313, inset 0 2px 0 rgba(255, 244, 214, 0.32);
+      box-shadow: 0 4px 0 #592313, inset 0 2px 0 rgba(255, 244, 214, 0.34);
       cursor: pointer;
       display: flex;
       align-items: center;
@@ -410,7 +445,7 @@ function ensureStyles() {
     .mg-btn-secondary {
       appearance: none;
       width: 100%;
-      min-height: 44px;
+      min-height: 46px;
       border-radius: 6px;
       font-family: inherit;
       font-size: 13px;
@@ -470,6 +505,20 @@ function getHatSpriteKey(store) {
   }
 }
 
+function getSpriteScaleForTarget(key, targetMaxPx, fallbackScale = 2) {
+  try {
+    const cached = typeof getSpriteCanvas === 'function' ? getSpriteCanvas(key) : null;
+    if (cached && cached.height > 0 && cached.width > 0) {
+      const largest = Math.max(cached.width, cached.height);
+      const ratio = Math.floor(targetMaxPx / largest);
+      return Math.max(1, Math.min(3, ratio || 1));
+    }
+  } catch {
+    // Ignore and use fallbackScale
+  }
+  return fallbackScale;
+}
+
 function drawFallbackSprite(ctx, key, cx, cy, scale = 1, flipX = false) {
   const s = Math.max(1, Math.round(scale));
   ctx.save();
@@ -480,31 +529,26 @@ function drawFallbackSprite(ctx, key, cx, cy, scale = 1, flipX = false) {
     const isBow = key === 'adult_bow';
     const isClatter = key === 'adult_clatter_1' || key === 'adult_clatter_2';
     const clatterOpen = key === 'adult_clatter_2';
-    // Body (warm-outlined slate blue shoebill)
     ctx.fillStyle = '#2c211b';
     ctx.fillRect(-7 * s, -6 * s, 14 * s, 16 * s);
     ctx.fillStyle = '#688296';
     ctx.fillRect(-6 * s, -5 * s, 12 * s, 14 * s);
     ctx.fillStyle = '#8fa9bc';
     ctx.fillRect(-4 * s, -3 * s, 8 * s, 10 * s);
-    // Head + crest
     const headY = isBow ? -2 * s : -12 * s;
     ctx.fillStyle = '#2c211b';
     ctx.fillRect(-6 * s, headY - 1 * s, 12 * s, 9 * s);
     ctx.fillStyle = '#7b96aa';
     ctx.fillRect(-5 * s, headY, 10 * s, 7 * s);
-    // Crest feathers
     ctx.fillStyle = '#536c7e';
     ctx.fillRect(-3 * s, headY - 3 * s, 2 * s, 2 * s);
     ctx.fillRect(0, headY - 4 * s, 2 * s, 3 * s);
-    // Amber eyes
     ctx.fillStyle = '#ffd25a';
     ctx.fillRect(-3 * s, headY + 2 * s, 2 * s, 2 * s);
     ctx.fillRect(2 * s, headY + 2 * s, 2 * s, 2 * s);
     ctx.fillStyle = '#2a201b';
     ctx.fillRect(-2 * s, headY + 2 * s, 1 * s, 2 * s);
     ctx.fillRect(3 * s, headY + 2 * s, 1 * s, 2 * s);
-    // Iconic warm toasted clog beak
     ctx.fillStyle = '#e8c9a1';
     ctx.fillRect(-4 * s, headY + 5 * s, 9 * s, (clatterOpen ? 6 : 5) * s);
     ctx.fillStyle = '#b48759';
@@ -513,7 +557,6 @@ function drawFallbackSprite(ctx, key, cx, cy, scale = 1, flipX = false) {
       ctx.fillStyle = '#69342d';
       ctx.fillRect(-2 * s, headY + 7 * s, 5 * s, 2 * s);
     }
-    // Legs
     ctx.fillStyle = '#473c36';
     ctx.fillRect(-4 * s, 10 * s, 2 * s, 5 * s);
     ctx.fillRect(2 * s, 10 * s, 2 * s, 5 * s);
@@ -525,10 +568,8 @@ function drawFallbackSprite(ctx, key, cx, cy, scale = 1, flipX = false) {
     ctx.fillRect(-8 * s, -3 * s, 15 * s, 6 * s);
     ctx.fillStyle = golden ? '#fff1b3' : '#96c9ba';
     ctx.fillRect(-5 * s, -2 * s, 10 * s, 2 * s);
-    // Tail
     ctx.fillStyle = golden ? '#d98f24' : '#3e6e65';
     ctx.fillRect(-11 * s, -4 * s, 3 * s, 8 * s);
-    // Eye
     ctx.fillStyle = '#2a201b';
     ctx.fillRect(4 * s, -2 * s, 2 * s, 2 * s);
   } else if (key === 'twig') {
@@ -577,6 +618,14 @@ function drawFallbackSprite(ctx, key, cx, cy, scale = 1, flipX = false) {
     ctx.fillStyle = '#6f8c54';
     ctx.fillRect(-5 * s, -12 * s, 9 * s, 4 * s);
     ctx.fillRect(-4 * s, -15 * s, 7 * s, 3 * s);
+  } else if (key === 'lantern') {
+    ctx.fillStyle = '#4a3222';
+    ctx.fillRect(-2 * s, -8 * s, 2 * s, 18 * s);
+    ctx.fillRect(-2 * s, -8 * s, 6 * s, 2 * s);
+    ctx.fillStyle = '#c9934b';
+    ctx.fillRect(2 * s, -5 * s, 5 * s, 7 * s);
+    ctx.fillStyle = '#ffec9e';
+    ctx.fillRect(3 * s, -4 * s, 3 * s, 5 * s);
   } else if (key === 'hat_crown') {
     ctx.fillStyle = '#f7c948';
     ctx.fillRect(-5 * s, -2 * s, 10 * s, 4 * s);
@@ -603,16 +652,28 @@ function renderSpriteCentered(ctx, key, cx, cy, scale = 1, flipX = false) {
   try {
     const cached = typeof getSpriteCanvas === 'function' ? getSpriteCanvas(key) : null;
     if (cached && cached.width > 0 && cached.height > 0 && typeof drawSprite === 'function') {
-      const w = cached.width * scale;
-      const h = cached.height * scale;
+      const w = Math.round(cached.width * scale);
+      const h = Math.round(cached.height * scale);
       drawSprite(ctx, key, Math.round(cx - w / 2), Math.round(cy - h / 2), scale, flipX);
-      return true;
+      return { width: w, height: h, drawn: true };
     }
   } catch {
     // Fall through to local pixel fallback
   }
   drawFallbackSprite(ctx, key, cx, cy, scale, flipX);
-  return false;
+  return { width: 24 * scale, height: 24 * scale, drawn: false };
+}
+
+function drawAcaciaSilhouette(ctx, x, groundY, width, height, color) {
+  ctx.fillStyle = color;
+  // Trunk
+  ctx.fillRect(x - 2, groundY - height, 4, height);
+  ctx.fillRect(x - 5, groundY - Math.round(height * 0.65), 4, 2);
+  ctx.fillRect(x + 2, groundY - Math.round(height * 0.72), 4, 2);
+  // Flat-topped canopy
+  const half = Math.round(width / 2);
+  ctx.fillRect(x - half, groundY - height - 3, width, 4);
+  ctx.fillRect(x - half + 4, groundY - height - 6, width - 8, 3);
 }
 
 function createSummaryOverlay({
@@ -712,15 +773,17 @@ function createSummaryOverlay({
 }
 
 // ============================================================================
-// GAME 1: CAZADOR ESTATUA (FISHING)
+// GAME 1: CAZADOR ESTATUA (FISHING) — 240x270 16-bit
 // ============================================================================
 function mountFishingGame({ mountEl, store, audio, onReplay, onExit, onCompleteReturn }) {
-  const W = 180;
-  const H = 220;
-  const STRIKE_X = 90;
-  const STRIKE_Y = 142;
-  const STRIKE_RX = 27;
-  const STRIKE_RY = 20;
+  const W = CANVAS_W;
+  const H = CANVAS_H;
+  const SKY_H = 88;
+  const WATER_Y = 92;
+  const STRIKE_X = 120;
+  const STRIKE_Y = 178;
+  const STRIKE_RX = 36;
+  const STRIKE_RY = 25;
 
   const root = document.createElement('div');
   root.className = 'mg-root';
@@ -731,12 +794,11 @@ function mountFishingGame({ mountEl, store, audio, onReplay, onExit, onCompleteR
   hud.innerHTML = `
     <div class="mg-hud-group">
       <span class="mg-pill" data-hud="score">PTS 0</span>
-      <span class="mg-pill mg-pill--combo is-hidden" data-hud="combo">x2</span>
+      <span class="mg-pill mg-pill--gold" data-hud="fish">🐟 0</span>
     </div>
     <div class="mg-hud-group">
-      <span class="mg-pill mg-pill--gold" data-hud="fish">🐟 0</span>
       <span class="mg-pill" data-hud="timer">${ROUND_DURATION_SEC}s</span>
-      <button type="button" class="mg-exit-btn" data-action="exit" aria-label="Salir">✕</button>
+      <span class="mg-pill mg-pill--combo" data-hud="combo">COMBO x1</span>
     </div>
   `;
 
@@ -777,7 +839,19 @@ function mountFishingGame({ mountEl, store, audio, onReplay, onExit, onCompleteR
   const comboEl = hud.querySelector('[data-hud="combo"]');
   const fishEl = hud.querySelector('[data-hud="fish"]');
   const timerEl = hud.querySelector('[data-hud="timer"]');
-  const exitBtn = hud.querySelector('[data-action="exit"]');
+
+  // Pre-baked 4x4 Bayer-dithered golden-hour sky & warm teal water
+  const skyBackdrop = createBayerGradientCanvas(W, SKY_H, [
+    [0.0, '#b55b4b'],
+    [0.32, '#d98456'],
+    [0.68, '#efa864'],
+    [1.0, '#f8d289'],
+  ]);
+  const waterBackdrop = createBayerGradientCanvas(W, H - WATER_Y, [
+    [0.0, '#2e6a6b'],
+    [0.45, '#225357'],
+    [1.0, '#183c43'],
+  ]);
 
   const state = {
     elapsed: 0,
@@ -793,7 +867,7 @@ function mountFishingGame({ mountEl, store, audio, onReplay, onExit, onCompleteR
     nextEntityId: 1,
     lungeTimer: 0,
     lungeDuration: 0.34,
-    lungeResult: null, // 'catch' | 'golden' | 'twig' | 'miss'
+    lungeResult: null,
     cooldownTimer: 0,
     stunTimer: 0,
     shakeTimer: 0,
@@ -802,12 +876,18 @@ function mountFishingGame({ mountEl, store, audio, onReplay, onExit, onCompleteR
     ripples: [],
     particles: [],
     floats: [],
-    shimmers: Array.from({ length: 14 }, (_, i) => ({
-      x: 12 + ((i * 29) % (W - 24)),
-      y: 80 + ((i * 19) % 130),
-      phase: i * 0.7,
-      len: 4 + (i % 4) * 2,
+    shimmers: Array.from({ length: 18 }, (_, i) => ({
+      x: 14 + ((i * 37) % (W - 28)),
+      y: WATER_Y + 10 + ((i * 23) % (H - WATER_Y - 18)),
+      phase: i * 0.68,
+      len: 6 + (i % 4) * 3,
+      gold: i % 3 === 0,
     })),
+    clouds: [
+      { x: 26, y: 16, w: 38, speed: 3.4 },
+      { x: 112, y: 24, w: 30, speed: 2.3 },
+      { x: 188, y: 14, w: 42, speed: 3.8 },
+    ],
   };
 
   let rafId = null;
@@ -828,12 +908,10 @@ function mountFishingGame({ mountEl, store, audio, onReplay, onExit, onCompleteR
     timerFill.classList.toggle('is-warn', remaining <= 10 && remaining > 5);
     timerFill.classList.toggle('is-low', remaining <= 5);
 
-    if (state.combo >= 2) {
-      comboEl.textContent = `x${state.combo}`;
-      comboEl.classList.remove('is-hidden');
-    } else {
-      comboEl.classList.add('is-hidden');
-    }
+    const displayCombo = Math.max(1, state.combo);
+    comboEl.textContent = `COMBO x${displayCombo}`;
+    comboEl.classList.toggle('is-warm', state.combo >= 2 && state.combo < 5);
+    comboEl.classList.toggle('is-hot', state.combo >= 5);
   }
 
   function flashButton(cls) {
@@ -846,23 +924,23 @@ function mountFishingGame({ mountEl, store, audio, onReplay, onExit, onCompleteR
   }
 
   function addFloat(text, x, y, color = '#fff7d6') {
-    state.floats.push({ text, x, y, vy: -26, life: 0.95, maxLife: 0.95, color });
+    state.floats.push({ text, x, y, vy: -32, life: 0.95, maxLife: 0.95, color });
   }
 
-  function addRipple(x, y, maxR = 26, color = '#8de0d6') {
-    state.ripples.push({ x, y, r: 4, maxR, life: 0.55, maxLife: 0.55, color });
+  function addRipple(x, y, maxR = 34, color = '#f2cf88') {
+    state.ripples.push({ x, y, r: 5, maxR, life: 0.58, maxLife: 0.58, color });
   }
 
   function addSplash(x, y, count, colors) {
     for (let i = 0; i < count; i++) {
       const ang = -Math.PI + Math.random() * Math.PI * 2;
-      const spd = 20 + Math.random() * 55;
+      const spd = 28 + Math.random() * 68;
       state.particles.push({
         x,
         y,
         vx: Math.cos(ang) * spd,
-        vy: Math.sin(ang) * spd - 22,
-        gravity: 115,
+        vy: Math.sin(ang) * spd - 28,
+        gravity: 140,
         size: Math.random() > 0.45 ? 3 : 2,
         life: 0.45 + Math.random() * 0.35,
         maxLife: 0.8,
@@ -874,7 +952,7 @@ function mountFishingGame({ mountEl, store, audio, onReplay, onExit, onCompleteR
   function spawnEntity(initialNear = false) {
     const progress = state.elapsed / ROUND_DURATION_SEC;
     const fromLeft = Math.random() < 0.5;
-    const lanes = [128, 142, 156];
+    const lanes = [160, 178, 196];
     const baseY = lanes[Math.floor(Math.random() * lanes.length)];
 
     let type = 'fish_lung';
@@ -895,14 +973,13 @@ function mountFishingGame({ mountEl, store, audio, onReplay, onExit, onCompleteR
       type = 'fish_lung';
     }
 
-    // Avoid stacking a twig directly on top of a fish entering the same side
-    const startX = initialNear ? (fromLeft ? 24 : W - 24) : (fromLeft ? -18 : W + 18);
+    const startX = initialNear ? (fromLeft ? 34 : W - 34) : (fromLeft ? -24 : W + 24);
     const speedBase =
       type === 'fish_golden'
-        ? 66 + Math.random() * 20
+        ? 86 + Math.random() * 24
         : type === 'twig'
-          ? 26 + Math.random() * 14
-          : 36 + Math.random() * 18;
+          ? 35 + Math.random() * 18
+          : 48 + Math.random() * 22;
     const speed = speedBase * (1 + progress * 0.25);
 
     state.entities.push({
@@ -913,9 +990,10 @@ function mountFishingGame({ mountEl, store, audio, onReplay, onExit, onCompleteR
       baseY,
       vx: fromLeft ? speed : -speed,
       bobPhase: Math.random() * Math.PI * 2,
-      bobAmp: type === 'twig' ? 1.2 : 2.6,
+      bobAmp: type === 'twig' ? 1.5 : 3.2,
       caught: false,
       sparkleTimer: 0,
+      wakeTimer: 0,
     });
   }
 
@@ -928,7 +1006,6 @@ function mountFishingGame({ mountEl, store, audio, onReplay, onExit, onCompleteR
     state.lungeTimer = state.lungeDuration;
     state.cooldownTimer = 0.28;
 
-    // Find best entity inside the strike zone
     let bestFish = null;
     let bestFishDist = Infinity;
     let hitTwig = null;
@@ -939,21 +1016,20 @@ function mountFishingGame({ mountEl, store, audio, onReplay, onExit, onCompleteR
       const dx = Math.abs(ent.x - STRIKE_X);
       const dy = Math.abs(ent.y - STRIKE_Y);
       if (ent.type === 'twig') {
-        if (dx <= 22 && dy <= 20 && dx < bestTwigDist) {
+        if (dx <= 29 && dy <= 25 && dx < bestTwigDist) {
           bestTwigDist = dx;
           hitTwig = ent;
         }
       } else {
-        if (dx <= 31 && dy <= 24 && dx < bestFishDist) {
+        if (dx <= 42 && dy <= 31 && dx < bestFishDist) {
           bestFishDist = dx;
           bestFish = ent;
         }
       }
     }
 
-    // Prioritize fish if both overlap unless twig is dead-center and fish is on edge
     const target =
-      bestFish && (!hitTwig || bestFishDist <= bestTwigDist + 10)
+      bestFish && (!hitTwig || bestFishDist <= bestTwigDist + 13)
         ? bestFish
         : hitTwig;
 
@@ -979,21 +1055,22 @@ function mountFishingGame({ mountEl, store, audio, onReplay, onExit, onCompleteR
         safeAudio(audio, 'playClatter');
       }
 
-      addRipple(target.x, target.y, isGolden ? 34 : 26, isGolden ? '#ffe078' : '#f2cf88');
+      addRipple(target.x, target.y, isGolden ? 44 : 34, isGolden ? '#ffe078' : '#f2cf88');
+      addRipple(target.x, target.y, isGolden ? 28 : 20, '#fff7d4');
       addSplash(
         target.x,
         target.y,
-        isGolden ? 16 : 10,
+        isGolden ? 20 : 13,
         isGolden ? ['#ffe270', '#fff7d4', '#f2a950'] : ['#f5ddb0', '#fff8e3', '#7ec2b4']
       );
       addFloat(
         isGolden ? `+${earnedPts} ¡DORADO!` : `+${earnedPts}`,
         STRIKE_X,
-        STRIKE_Y - 14,
+        STRIKE_Y - 18,
         isGolden ? '#ffe680' : '#c8f5b0'
       );
       if (state.combo >= 2) {
-        addFloat(`x${state.combo} RACHA`, STRIKE_X, STRIKE_Y - 27, '#ffd266');
+        addFloat(`x${state.combo} RACHA`, STRIKE_X, STRIKE_Y - 34, '#ffd266');
         comboEl.classList.remove('is-pop');
         void comboEl.offsetWidth;
         comboEl.classList.add('is-pop');
@@ -1008,17 +1085,17 @@ function mountFishingGame({ mountEl, store, audio, onReplay, onExit, onCompleteR
       state.shakeTimer = 0.28;
 
       safeAudio(audio, 'playMiss');
-      addRipple(target.x, target.y, 28, '#d9845b');
-      addSplash(target.x, target.y, 12, ['#b37544', '#7a4d2b', '#e6c594']);
-      addFloat('-5 ¡RAMA!', STRIKE_X, STRIKE_Y - 14, '#ffa38f');
+      addRipple(target.x, target.y, 36, '#d9845b');
+      addSplash(target.x, target.y, 15, ['#b37544', '#7a4d2b', '#e6c594']);
+      addFloat('-5 ¡RAMA!', STRIKE_X, STRIKE_Y - 18, '#ffa38f');
       flashButton('is-penalty');
     } else {
       state.combo = 0;
       state.lungeResult = 'miss';
       safeAudio(audio, 'playMiss');
-      addRipple(STRIKE_X, STRIKE_Y, 22, '#e3ba78');
-      addSplash(STRIKE_X, STRIKE_Y, 7, ['#f0d6a8', '#a6d6c9']);
-      addFloat('¡Agua!', STRIKE_X, STRIKE_Y - 10, '#f2dfc0');
+      addRipple(STRIKE_X, STRIKE_Y, 28, '#e3ba78');
+      addSplash(STRIKE_X, STRIKE_Y, 9, ['#f0d6a8', '#a6d6c9']);
+      addFloat('¡Agua!', STRIKE_X, STRIKE_Y - 14, '#f2dfc0');
       flashButton(null);
     }
 
@@ -1043,7 +1120,7 @@ function mountFishingGame({ mountEl, store, audio, onReplay, onExit, onCompleteR
     try {
       store?.applyMinigameResult?.(summaryPayload);
     } catch {
-      // Keep summary resilient if store throws
+      // Keep summary resilient
     }
 
     const bestScore = Math.max(prevBest, state.score, store?.getState?.()?.bestFishingScore ?? 0);
@@ -1086,6 +1163,11 @@ function mountFishingGame({ mountEl, store, audio, onReplay, onExit, onCompleteR
     if (state.shakeTimer > 0) state.shakeTimer = Math.max(0, state.shakeTimer - dt);
     if (state.celebrateTimer > 0) state.celebrateTimer = Math.max(0, state.celebrateTimer - dt);
 
+    for (const cl of state.clouds) {
+      cl.x += cl.speed * dt;
+      if (cl.x > W + 24) cl.x = -cl.w - 12;
+    }
+
     state.spawnTimer -= dt;
     if (state.spawnTimer <= 0) {
       spawnEntity(state.elapsed < 0.4 && state.entities.length === 0);
@@ -1097,30 +1179,48 @@ function mountFishingGame({ mountEl, store, audio, onReplay, onExit, onCompleteR
       ent.x += ent.vx * dt;
       ent.bobPhase += dt * (ent.type === 'fish_golden' ? 8 : 4.5);
       ent.y = ent.baseY + Math.sin(ent.bobPhase) * ent.bobAmp;
+
+      // Subtle trailing wake ripple behind swimming fish
+      ent.wakeTimer -= dt;
+      if (ent.wakeTimer <= 0 && !ent.caught && ent.x > 6 && ent.x < W - 6) {
+        ent.wakeTimer = ent.type === 'fish_golden' ? 0.14 : 0.24;
+        state.particles.push({
+          x: ent.x - Math.sign(ent.vx) * 14,
+          y: ent.y + (Math.random() - 0.5) * 4,
+          vx: -ent.vx * 0.15,
+          vy: (Math.random() - 0.5) * 6,
+          gravity: 0,
+          size: 2,
+          life: 0.32,
+          maxLife: 0.32,
+          color: ent.type === 'fish_golden' ? '#ffe885' : 'rgba(245, 224, 178, 0.65)',
+        });
+      }
+
       if (ent.type === 'fish_golden' && !ent.caught) {
         ent.sparkleTimer -= dt;
         if (ent.sparkleTimer <= 0) {
-          ent.sparkleTimer = 0.14;
+          ent.sparkleTimer = 0.12;
           state.particles.push({
-            x: ent.x - Math.sign(ent.vx) * 8,
-            y: ent.y + (Math.random() - 0.5) * 6,
-            vx: -ent.vx * 0.12,
-            vy: -8,
+            x: ent.x - Math.sign(ent.vx) * 10,
+            y: ent.y + (Math.random() - 0.5) * 8,
+            vx: -ent.vx * 0.1,
+            vy: -12,
             gravity: 0,
             size: 2,
-            life: 0.32,
-            maxLife: 0.32,
-            color: '#ffe885',
+            life: 0.36,
+            maxLife: 0.36,
+            color: '#fff4b8',
           });
         }
       }
     }
-    state.entities = state.entities.filter((e) => !e.caught && e.x > -34 && e.x < W + 34);
+    state.entities = state.entities.filter((e) => !e.caught && e.x > -44 && e.x < W + 44);
 
     for (const rp of state.ripples) {
       rp.life -= dt;
       const p = 1 - Math.max(0, rp.life / rp.maxLife);
-      rp.r = 4 + p * (rp.maxR - 4);
+      rp.r = 5 + p * (rp.maxR - 5);
     }
     state.ripples = state.ripples.filter((r) => r.life > 0);
 
@@ -1151,81 +1251,121 @@ function mountFishingGame({ mountEl, store, audio, onReplay, onExit, onCompleteR
       );
     }
 
-    // 1. Golden-hour swamp sky bands (Hora Dorada)
-    ctx.fillStyle = '#cf7d59';
-    ctx.fillRect(0, 0, W, 18);
-    ctx.fillStyle = '#e3a268';
-    ctx.fillRect(0, 18, W, 22);
-    ctx.fillStyle = '#f2c885';
-    ctx.fillRect(0, 40, W, 22);
-
-    // Warm setting sun glow behind distant marsh treeline
-    ctx.fillStyle = 'rgba(255, 240, 194, 0.35)';
-    ctx.fillRect(130, 12, 26, 26);
-    ctx.fillStyle = '#ffe9a8';
-    ctx.fillRect(135, 17, 16, 16);
-    ctx.fillStyle = '#fff7d6';
-    ctx.fillRect(138, 20, 10, 10);
-
-    // Distant warm misty treeline silhouette
-    ctx.fillStyle = '#5c4f3e';
-    for (let x = 0; x < W; x += 12) {
-      const h = 8 + ((x * 7) % 10);
-      ctx.fillRect(x, 60 - h, 10, h);
+    // 1. Ordered 4x4 Bayer-dithered golden-hour sky
+    if (skyBackdrop) {
+      ctx.drawImage(skyBackdrop, 0, 0);
+    } else {
+      ctx.fillStyle = '#e3a268';
+      ctx.fillRect(0, 0, W, SKY_H);
     }
 
-    // 2. Sunlit mossy marsh bank & warm teal water depth bands
-    ctx.fillStyle = '#476645';
-    ctx.fillRect(0, 59, W, 13);
-    ctx.fillStyle = '#5f8a57';
-    ctx.fillRect(46, 57, 88, 12);
-    ctx.fillStyle = '#89b372';
-    ctx.fillRect(54, 57, 72, 4);
-    ctx.fillStyle = '#5c412c';
-    ctx.fillRect(46, 68, 88, 4);
+    // Sunset sun with glowing concentric pixel rings
+    const sunX = 182;
+    const sunY = 30;
+    ctx.fillStyle = 'rgba(255, 240, 194, 0.25)';
+    ctx.fillRect(sunX - 18, sunY - 18, 36, 36);
+    ctx.fillStyle = 'rgba(255, 232, 168, 0.45)';
+    ctx.fillRect(sunX - 13, sunY - 13, 26, 26);
+    ctx.fillStyle = '#ffe9a8';
+    ctx.fillRect(sunX - 9, sunY - 9, 18, 18);
+    ctx.fillStyle = '#fff9de';
+    ctx.fillRect(sunX - 6, sunY - 6, 12, 12);
 
-    // Warm teal water layers
-    ctx.fillStyle = '#2b6162';
-    ctx.fillRect(0, 72, W, 30);
-    ctx.fillStyle = '#225054';
-    ctx.fillRect(0, 102, W, 62);
-    ctx.fillStyle = '#1b4046';
-    ctx.fillRect(0, 164, W, H - 164);
+    // Drifting sunlit cumulus clouds
+    for (const cl of state.clouds) {
+      const cx = Math.round(cl.x);
+      ctx.fillStyle = 'rgba(255, 242, 208, 0.72)';
+      ctx.fillRect(cx, cl.y, cl.w, 6);
+      ctx.fillRect(cx + 6, cl.y - 4, cl.w - 14, 4);
+      ctx.fillStyle = 'rgba(235, 168, 114, 0.55)';
+      ctx.fillRect(cx + 2, cl.y + 5, cl.w - 4, 2);
+    }
 
-    // Honey-gold & warm teal water shimmer ripples
-    for (let i = 0; i < state.shimmers.length; i++) {
-      const sh = state.shimmers[i];
-      const ox = Math.round(Math.sin(state.elapsed * 1.8 + sh.phase) * 4);
-      ctx.fillStyle = i % 3 === 0 ? '#d9aa68' : '#3d7c78';
+    // Distant African savanna treeline + flat-topped acacias
+    ctx.fillStyle = '#6e5845';
+    for (let x = 0; x < W; x += 14) {
+      const h = 7 + ((x * 9) % 11);
+      ctx.fillRect(x, 78 - h, 12, h);
+    }
+    drawAcaciaSilhouette(ctx, 44, 78, 30, 18, '#534436');
+    drawAcaciaSilhouette(ctx, 198, 78, 28, 16, '#534436');
+
+    // Warm horizon mist band
+    ctx.fillStyle = 'rgba(248, 210, 137, 0.34)';
+    ctx.fillRect(0, 72, W, 10);
+
+    // 2. Bayer-dithered warm teal water plane
+    if (waterBackdrop) {
+      ctx.drawImage(waterBackdrop, 0, WATER_Y);
+    } else {
+      ctx.fillStyle = '#225357';
+      ctx.fillRect(0, WATER_Y, W, H - WATER_Y);
+    }
+
+    // Wave-distorted mirrored sun reflection on the water
+    for (let ry = 0; ry < 56; ry += 4) {
+      const wave = Math.round(Math.sin(state.elapsed * 2.8 + ry * 0.28) * (3 + ry * 0.08));
+      const rw = Math.max(4, 22 - Math.round(ry * 0.25));
+      ctx.fillStyle = ry < 22 ? 'rgba(255, 232, 162, 0.42)' : 'rgba(232, 182, 106, 0.26)';
+      ctx.fillRect(sunX - Math.round(rw / 2) + wave, WATER_Y + 6 + ry, rw, 2);
+    }
+
+    // Sunlit mossy bank & wooden edge where the Shoebill stands
+    ctx.fillStyle = '#3f5f40';
+    ctx.fillRect(0, 78, W, 14);
+    ctx.fillStyle = '#5a8454';
+    ctx.fillRect(58, 75, 124, 15);
+    ctx.fillStyle = '#85b06e';
+    ctx.fillRect(66, 75, 108, 4);
+    // Tiny island flowers & warm earth rim
+    ctx.fillStyle = '#fff0b8';
+    ctx.fillRect(74, 77, 2, 2);
+    ctx.fillRect(160, 78, 2, 2);
+    ctx.fillStyle = '#f29cb0';
+    ctx.fillRect(82, 79, 2, 2);
+    ctx.fillStyle = '#5e412b';
+    ctx.fillRect(58, 88, 124, 5);
+
+    // Animated shoreline water ripples under the bank
+    const shoreWave = Math.round(Math.sin(state.elapsed * 2.5) * 3);
+    ctx.fillStyle = 'rgba(242, 214, 158, 0.4)';
+    ctx.fillRect(66 + shoreWave, 94, 42, 2);
+    ctx.fillRect(132 - shoreWave, 95, 38, 2);
+
+    // Honey-gold & warm teal water shimmer bars
+    for (const sh of state.shimmers) {
+      const ox = Math.round(Math.sin(state.elapsed * 1.8 + sh.phase) * 5);
+      ctx.fillStyle = sh.gold ? 'rgba(232, 186, 110, 0.5)' : 'rgba(72, 140, 134, 0.55)';
       ctx.fillRect(Math.round(sh.x + ox), sh.y, sh.len, 2);
     }
 
-    // Floating warm golden pollen motes drifting peacefully
-    ctx.fillStyle = '#fff0b8';
-    for (let i = 0; i < 6; i++) {
-      const mx = (18 + i * 31 + Math.round(state.elapsed * (6 + (i % 3) * 2))) % W;
-      const my = 16 + ((i * 23) % 44) + Math.round(Math.sin(state.elapsed * 2 + i) * 3);
+    // Floating warm golden pollen motes
+    ctx.fillStyle = '#fff2c2';
+    for (let i = 0; i < 8; i++) {
+      const mx = (20 + i * 33 + Math.round(state.elapsed * (7 + (i % 3) * 2))) % W;
+      const my = 18 + ((i * 25) % 58) + Math.round(Math.sin(state.elapsed * 2 + i) * 3);
       ctx.fillRect(mx, my, 2, 2);
     }
 
-    // Decorative lilypads on sides
+    // Decorative lotus lilypads on sides
+    const lilyScale = getSpriteScaleForTarget('lilypad', 54, 2);
     const bob1 = Math.round(Math.sin(state.elapsed * 2.1) * 1.5);
     const bob2 = Math.round(Math.cos(state.elapsed * 1.8) * 1.5);
-    renderSpriteCentered(ctx, 'lilypad', 22, 92 + bob1, 2, false);
-    renderSpriteCentered(ctx, 'lilypad', 158, 190 + bob2, 2, true);
+    renderSpriteCentered(ctx, 'lilypad', 30, 120 + bob1, lilyScale, false);
+    renderSpriteCentered(ctx, 'lilypad', W - 30, 232 + bob2, lilyScale, true);
 
     // 3. Warm Glowing Strike Zone ellipse
     const fishInZone = state.entities.some(
       (e) =>
         e.type !== 'twig' &&
-        Math.abs(e.x - STRIKE_X) <= 30 &&
-        Math.abs(e.y - STRIKE_Y) <= 23
+        Math.abs(e.x - STRIKE_X) <= 40 &&
+        Math.abs(e.y - STRIKE_Y) <= 30
     );
     const goldenInZone = state.entities.some(
       (e) =>
         e.type === 'fish_golden' &&
-        Math.abs(e.x - STRIKE_X) <= 30 &&
-        Math.abs(e.y - STRIKE_Y) <= 23
+        Math.abs(e.x - STRIKE_X) <= 40 &&
+        Math.abs(e.y - STRIKE_Y) <= 30
     );
 
     const pulse = 0.5 + 0.5 * Math.sin(state.elapsed * 6);
@@ -1238,7 +1378,18 @@ function mountFishingGame({ mountEl, store, audio, onReplay, onExit, onCompleteR
     ctx.ellipse(STRIKE_X, STRIKE_Y, STRIKE_RX, STRIKE_RY, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    // Crisp pixelated dashed ring
+    // Inner subtle ring
+    ctx.strokeStyle = goldenInZone
+      ? 'rgba(255, 236, 150, 0.6)'
+      : fishInZone
+        ? 'rgba(180, 242, 158, 0.55)'
+        : 'rgba(232, 190, 120, 0.25)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.ellipse(STRIKE_X, STRIKE_Y, STRIKE_RX - 8, STRIKE_RY - 6, 0, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // Crisp pixelated dashed outer ring
     const ringColor = goldenInZone
       ? '#ffe680'
       : fishInZone
@@ -1247,7 +1398,7 @@ function mountFishingGame({ mountEl, store, audio, onReplay, onExit, onCompleteR
           ? '#e8be78'
           : '#b5884a';
     ctx.fillStyle = ringColor;
-    const dots = 24;
+    const dots = 28;
     for (let i = 0; i < dots; i++) {
       if (i % 2 === 1 && !fishInZone) continue;
       const a = (i / dots) * Math.PI * 2 + state.elapsed * 0.7;
@@ -1256,9 +1407,10 @@ function mountFishingGame({ mountEl, store, audio, onReplay, onExit, onCompleteR
       ctx.fillRect(px - 1, py - 1, 2, 2);
     }
 
-    // Center crosshair dot
+    // Center crosshair
     ctx.fillStyle = fishInZone ? '#fff8d6' : '#e8be78';
-    ctx.fillRect(STRIKE_X - 1, STRIKE_Y - 1, 2, 2);
+    ctx.fillRect(STRIKE_X - 3, STRIKE_Y, 7, 1);
+    ctx.fillRect(STRIKE_X, STRIKE_Y - 3, 1, 7);
 
     // 4. Water ripples
     for (const rp of state.ripples) {
@@ -1273,67 +1425,78 @@ function mountFishingGame({ mountEl, store, audio, onReplay, onExit, onCompleteR
       ctx.restore();
     }
 
-    // 5. Swimming entities (fish & twigs)
+    // 5. Swimming entities (fish & twigs) with animated V-wakes
+    const fishScale = getSpriteScaleForTarget('fish_lung', 48, 2);
+    const twigScale = getSpriteScaleForTarget('twig', 48, 2);
     for (const ent of state.entities) {
       const flipX = ent.vx < 0;
-      const scale = 2;
-      // Subtle warm underwater shadow
-      ctx.fillStyle = 'rgba(24, 22, 18, 0.34)';
-      ctx.fillRect(Math.round(ent.x - 13), Math.round(ent.y + 7), 26, 4);
-      // Warm honey-cream wake pixel
-      ctx.fillStyle = 'rgba(245, 218, 162, 0.52)';
-      const wakeX = Math.round(ent.x - Math.sign(ent.vx) * 18);
-      ctx.fillRect(wakeX, Math.round(ent.y), 3, 2);
+      const scale = ent.type === 'twig' ? twigScale : fishScale;
+      const dir = Math.sign(ent.vx);
+      // Warm underwater shadow
+      ctx.fillStyle = 'rgba(20, 20, 18, 0.34)';
+      ctx.fillRect(Math.round(ent.x - 16), Math.round(ent.y + 9), 32, 5);
+      // Animated V-shaped surface wake behind fish
+      ctx.fillStyle = ent.type === 'fish_golden' ? 'rgba(255, 232, 138, 0.65)' : 'rgba(245, 224, 178, 0.5)';
+      const wx = Math.round(ent.x - dir * 18);
+      const wy = Math.round(ent.y);
+      ctx.fillRect(wx, wy - 4, 4, 2);
+      ctx.fillRect(wx - dir * 5, wy - 7, 4, 2);
+      ctx.fillRect(wx, wy + 3, 4, 2);
+      ctx.fillRect(wx - dir * 5, wy + 6, 4, 2);
 
       renderSpriteCentered(ctx, ent.type, ent.x, ent.y, scale, flipX);
     }
 
-    // 6. Framing papyrus reeds
-    const reedSway = Math.round(Math.sin(state.elapsed * 1.9) * 1.5);
-    renderSpriteCentered(ctx, 'reed_left', 14 + reedSway, 52, 2, false);
-    renderSpriteCentered(ctx, 'reed_right', W - 14 - reedSway, 52, 2, false);
+    // 6. Layered swaying papyrus reeds (background & foreground)
+    const reedScale = getSpriteScaleForTarget('reed_left', 86, 2);
+    const reedSway = Math.round(Math.sin(state.elapsed * 1.9) * 2);
+    renderSpriteCentered(ctx, 'reed_left', 18 + reedSway, 62, reedScale, false);
+    renderSpriteCentered(ctx, 'reed_right', W - 18 - reedSway, 62, reedScale, false);
 
     // 7. Shoebill Statue (top center) & Lunge Strike!
-    let birdY = 44;
+    const birdScale = getSpriteScaleForTarget('adult_idle_1', 88, 2);
+    const birdCached = typeof getSpriteCanvas === 'function' ? getSpriteCanvas('adult_idle_1') : null;
+    const birdHalfH = birdCached ? Math.round((birdCached.height * birdScale) / 2) : 28;
+    const baseBirdY = 86 - birdHalfH;
+    let birdY = baseBirdY;
     let birdKey = 'adult_idle_1';
-    const birdScale = 2;
 
     if (state.lungeTimer > 0) {
       const t = 1 - state.lungeTimer / state.lungeDuration;
-      // Fast snap down (0..0.38), brief hold, recoil back (0.38..1)
       const lungeAmt = t < 0.38 ? t / 0.38 : Math.max(0, 1 - (t - 0.38) / 0.62);
-      birdY = 44 + Math.round(lungeAmt * 66);
+      birdY = baseBirdY + Math.round(lungeAmt * 82);
       birdKey = lungeAmt > 0.35 ? 'adult_bow' : 'adult_clatter_1';
-      // Motion streak lines during strike
       if (lungeAmt > 0.3) {
-        ctx.fillStyle = 'rgba(255, 250, 224, 0.45)';
-        ctx.fillRect(STRIKE_X - 10, 56, 2, Math.round(lungeAmt * 50));
-        ctx.fillRect(STRIKE_X + 8, 56, 2, Math.round(lungeAmt * 50));
+        ctx.fillStyle = 'rgba(255, 248, 214, 0.45)';
+        ctx.fillRect(STRIKE_X - 13, 68, 2, Math.round(lungeAmt * 66));
+        ctx.fillRect(STRIKE_X + 11, 68, 2, Math.round(lungeAmt * 66));
       }
     } else if (state.celebrateTimer > 0) {
       birdKey = Math.floor(state.elapsed * 18) % 2 === 0 ? 'adult_clatter_1' : 'adult_clatter_2';
-      birdY = 43 - Math.round(Math.sin((state.celebrateTimer / 0.48) * Math.PI) * 4);
+      birdY = baseBirdY - 1 - Math.round(Math.sin((state.celebrateTimer / 0.48) * Math.PI) * 5);
     } else {
-      // Motionless statue pose with subtle slow breathing
-      birdY = 44 + (Math.sin(state.elapsed * 2.2) > 0.75 ? 1 : 0);
+      birdY = baseBirdY + (Math.sin(state.elapsed * 2.2) > 0.75 ? 1 : 0);
     }
 
     // Shadow on mossy bank
-    ctx.fillStyle = 'rgba(10, 24, 18, 0.4)';
-    ctx.fillRect(STRIKE_X - 14, 67, 28, 5);
+    ctx.fillStyle = 'rgba(26, 20, 14, 0.38)';
+    ctx.fillRect(STRIKE_X - 18, 84, 36, 5);
 
-    renderSpriteCentered(ctx, birdKey, STRIKE_X, birdY, birdScale, false);
+    const drawnBird = renderSpriteCentered(ctx, birdKey, STRIKE_X, birdY, birdScale, false);
 
     if (activeHatKey && state.lungeTimer <= 0) {
-      renderSpriteCentered(ctx, activeHatKey, STRIKE_X - 9, birdY - 22, 1, false);
+      const hatScale = getSpriteScaleForTarget(activeHatKey, 24, 1);
+      const hatOffsetX = Math.round(drawnBird.width * 0.16);
+      const hatOffsetY = Math.round(drawnBird.height * 0.42);
+      renderSpriteCentered(ctx, activeHatKey, STRIKE_X - hatOffsetX, birdY - hatOffsetY, hatScale, false);
     }
 
     if (state.celebrateTimer > 0.12) {
       renderSpriteCentered(
         ctx,
         state.lungeResult === 'golden' ? 'sparkle' : 'heart',
-        STRIKE_X + 26,
-        birdY - 14,
+        STRIKE_X + 34,
+        birdY - 18,
         2,
         false
       );
@@ -1346,7 +1509,7 @@ function mountFishingGame({ mountEl, store, audio, onReplay, onExit, onCompleteR
     }
 
     // 9. Floating pixel text
-    ctx.font = 'bold 10px monospace';
+    ctx.font = 'bold 12px monospace';
     ctx.textAlign = 'center';
     for (const fl of state.floats) {
       const alpha = Math.min(1, fl.life / (fl.maxLife * 0.45));
@@ -1359,13 +1522,13 @@ function mountFishingGame({ mountEl, store, audio, onReplay, onExit, onCompleteR
       ctx.restore();
     }
 
-    // 10. Subtle warm penalty banner at bottom edge
+    // 10. Penalty banner at bottom edge
     if (state.stunTimer > 0) {
-      ctx.fillStyle = 'rgba(181, 78, 53, 0.9)';
-      ctx.fillRect(46, H - 18, 88, 13);
+      ctx.fillStyle = 'rgba(181, 78, 53, 0.92)';
+      ctx.fillRect(62, H - 22, 116, 16);
       ctx.fillStyle = '#fff5e4';
-      ctx.font = 'bold 8px monospace';
-      ctx.fillText('¡TE DISTRAJISTE!', W / 2, H - 9);
+      ctx.font = 'bold 10px monospace';
+      ctx.fillText('¡TE DISTRAJISTE!', W / 2, H - 11);
     }
 
     ctx.restore();
@@ -1408,14 +1571,8 @@ function mountFishingGame({ mountEl, store, audio, onReplay, onExit, onCompleteR
     }
   };
 
-  const onExitTap = (e) => {
-    e.preventDefault();
-    onExit();
-  };
-
   strikeBtn.addEventListener('pointerdown', onStrikePointer);
   canvas.addEventListener('pointerdown', onCanvasPointer);
-  exitBtn.addEventListener('pointerdown', onExitTap);
   window.addEventListener('keydown', onKeyDown);
 
   updateHud();
@@ -1428,22 +1585,19 @@ function mountFishingGame({ mountEl, store, audio, onReplay, onExit, onCompleteR
     clearTimeout(btnFlashTimeout);
     strikeBtn.removeEventListener('pointerdown', onStrikePointer);
     canvas.removeEventListener('pointerdown', onCanvasPointer);
-    exitBtn.removeEventListener('pointerdown', onExitTap);
     window.removeEventListener('keydown', onKeyDown);
   };
 }
 
 // ============================================================================
-// GAME 2: RITMO CLAC-CLAC (RHYTHM)
+// GAME 2: RITMO CLAC-CLAC (RHYTHM) — 240x270 16-bit
 // ============================================================================
 function buildRhythmChart() {
   const bpm = 116;
-  const beat = 60 / bpm; // ~0.5172s
+  const beat = 60 / bpm;
   const notes = [];
   let id = 1;
 
-  // Curated catchy patterns across 3 lanes (0=IZQ, 1=CEN, 2=DER)
-  // Each entry: [beatOffset, lane, kind]
   const phrases = [
     // Phrase 1: Warm-up (beats 3..14)
     [3, 0, 'firefly'],
@@ -1480,7 +1634,7 @@ function buildRhythmChart() {
     [28.5, 1, 'firefly'],
     [29.5, 2, 'note'],
 
-    // Phrase 3: Energetic Shoebill finale (beats 30.5..45)
+    // Phrase 3: Energetic Shoebill finale (beats 30.5..45.5)
     [30.5, 0, 'firefly'],
     [31, 1, 'note'],
     [31.5, 2, 'firefly'],
@@ -1524,14 +1678,14 @@ function buildRhythmChart() {
 }
 
 function mountRhythmGame({ mountEl, store, audio, onReplay, onExit, onCompleteReturn }) {
-  const W = 180;
-  const H = 210;
-  const LANE_XS = [38, 90, 142];
+  const W = CANVAS_W;
+  const H = CANVAS_H;
+  const LANE_XS = [48, 120, 192];
   const LANE_COLORS = ['#7dd485', '#ffd266', '#f28d6b'];
   const LANE_NAMES = ['IZQ', 'CEN', 'DER'];
   const LANE_KEYS = ['A / 1', 'S / 2', 'D / 3'];
-  const SPAWN_Y = 66;
-  const HIT_Y = 178;
+  const SPAWN_Y = 90;
+  const HIT_Y = 232;
   const TRAVEL_TIME = 1.32;
   const PERFECT_WIN = 0.115;
   const GOOD_WIN = 0.225;
@@ -1545,12 +1699,11 @@ function mountRhythmGame({ mountEl, store, audio, onReplay, onExit, onCompleteRe
   hud.innerHTML = `
     <div class="mg-hud-group">
       <span class="mg-pill" data-hud="score">PTS 0</span>
-      <span class="mg-pill mg-pill--combo is-hidden" data-hud="combo">x2</span>
+      <span class="mg-pill mg-pill--gold" data-hud="hits">🥁 0</span>
     </div>
     <div class="mg-hud-group">
-      <span class="mg-pill mg-pill--gold" data-hud="hits">🥁 0</span>
       <span class="mg-pill" data-hud="timer">${ROUND_DURATION_SEC}s</span>
-      <button type="button" class="mg-exit-btn" data-action="exit" aria-label="Salir">✕</button>
+      <span class="mg-pill mg-pill--combo" data-hud="combo">COMBO x1</span>
     </div>
   `;
 
@@ -1599,7 +1752,14 @@ function mountRhythmGame({ mountEl, store, audio, onReplay, onExit, onCompleteRe
   const comboEl = hud.querySelector('[data-hud="combo"]');
   const hitsEl = hud.querySelector('[data-hud="hits"]');
   const timerEl = hud.querySelector('[data-hud="timer"]');
-  const exitBtn = hud.querySelector('[data-action="exit"]');
+
+  // Pre-baked 4x4 Bayer-dithered golden-twilight sky stage
+  const duskBackdrop = createBayerGradientCanvas(W, SPAWN_Y, [
+    [0.0, '#2a2038'],
+    [0.36, '#4d3345'],
+    [0.72, '#844d49'],
+    [1.0, '#c47b54'],
+  ]);
 
   const { notes, beat } = buildRhythmChart();
   const activeHatKey = getHatSpriteKey(store);
@@ -1622,10 +1782,11 @@ function mountRhythmGame({ mountEl, store, audio, onReplay, onExit, onCompleteRe
     particles: [],
     floats: [],
     waves: [],
-    stars: Array.from({ length: 16 }, (_, i) => ({
-      x: 10 + ((i * 37) % (W - 20)),
-      y: 6 + ((i * 17) % 44),
-      phase: i * 0.9,
+    stars: Array.from({ length: 22 }, (_, i) => ({
+      x: 10 + ((i * 41) % (W - 20)),
+      y: 6 + ((i * 19) % 52),
+      phase: i * 0.85,
+      big: i % 5 === 0,
     })),
   };
 
@@ -1646,30 +1807,28 @@ function mountRhythmGame({ mountEl, store, audio, onReplay, onExit, onCompleteRe
     timerFill.classList.toggle('is-warn', remaining <= 10 && remaining > 5);
     timerFill.classList.toggle('is-low', remaining <= 5);
 
-    if (state.combo >= 2) {
-      comboEl.textContent = `x${state.combo}`;
-      comboEl.classList.remove('is-hidden');
-    } else {
-      comboEl.classList.add('is-hidden');
-    }
+    const displayCombo = Math.max(1, state.combo);
+    comboEl.textContent = `COMBO x${displayCombo}`;
+    comboEl.classList.toggle('is-warm', state.combo >= 2 && state.combo < 5);
+    comboEl.classList.toggle('is-hot', state.combo >= 5);
   }
 
   function addFloat(text, x, y, color) {
-    state.floats.push({ text, x, y, vy: -28, life: 0.72, maxLife: 0.72, color });
+    state.floats.push({ text, x, y, vy: -34, life: 0.72, maxLife: 0.72, color });
   }
 
   function addBurst(x, y, color, count) {
     for (let i = 0; i < count; i++) {
       const a = (i / count) * Math.PI * 2 + Math.random() * 0.5;
-      const spd = 24 + Math.random() * 44;
+      const spd = 30 + Math.random() * 54;
       state.particles.push({
         x,
         y,
         vx: Math.cos(a) * spd,
-        vy: Math.sin(a) * spd - 10,
+        vy: Math.sin(a) * spd - 14,
         size: Math.random() > 0.4 ? 3 : 2,
-        life: 0.36 + Math.random() * 0.22,
-        maxLife: 0.58,
+        life: 0.36 + Math.random() * 0.24,
+        maxLife: 0.6,
         color: i % 2 === 0 ? color : '#fff9d6',
       });
     }
@@ -1689,9 +1848,8 @@ function mountRhythmGame({ mountEl, store, audio, onReplay, onExit, onCompleteRe
     if (state.finished || state.destroyed) return;
     safeAudio(audio, 'unlock');
     flashPad(lane);
-    state.laneFlash[lane] = 0.18;
+    state.laneFlash[lane] = 0.2;
 
-    // Find closest unjudged note in this lane within hit window
     let best = null;
     let bestDiff = Infinity;
     for (const n of state.notes) {
@@ -1721,17 +1879,17 @@ function mountRhythmGame({ mountEl, store, audio, onReplay, onExit, onCompleteRe
       else state.goods += 1;
 
       state.clatterTimer = 0.28;
-      state.laneHitFlash[lane] = 0.26;
-      state.waves.push({ r: 10, maxR: 34, life: 0.28, maxLife: 0.28, color: LANE_COLORS[lane] });
+      state.laneHitFlash[lane] = 0.28;
+      state.waves.push({ r: 12, maxR: 44, life: 0.3, maxLife: 0.3, color: LANE_COLORS[lane] });
 
       safeAudio(audio, 'playDrum', lane);
       safeAudio(audio, 'playClatter');
 
-      addBurst(lx, HIT_Y, LANE_COLORS[lane], isPerfect ? 12 : 7);
+      addBurst(lx, HIT_Y, LANE_COLORS[lane], isPerfect ? 15 : 9);
       addFloat(
         isPerfect ? '¡PERFECTO!' : '¡BIEN!',
         lx,
-        HIT_Y - 14,
+        HIT_Y - 18,
         isPerfect ? '#ffe680' : '#bceea8'
       );
 
@@ -1742,11 +1900,10 @@ function mountRhythmGame({ mountEl, store, audio, onReplay, onExit, onCompleteRe
       }
     } else {
       safeAudio(audio, 'playDrum', lane);
-      // Only break combo on empty tap once the song has active approaching notes
       if (state.elapsed > 1.2 && state.combo > 0) {
         state.combo = 0;
         state.missShakeTimer = 0.16;
-        addFloat('¡PRONTO!', lx, HIT_Y - 10, '#f29a8f');
+        addFloat('¡PRONTO!', lx, HIT_Y - 14, '#f29a8f');
       }
     }
 
@@ -1772,7 +1929,7 @@ function mountRhythmGame({ mountEl, store, audio, onReplay, onExit, onCompleteRe
     try {
       store?.applyMinigameResult?.(summaryPayload);
     } catch {
-      // Keep summary resilient if store throws
+      // Keep summary resilient
     }
 
     const bestScore = Math.max(prevBest, state.score, store?.getState?.()?.bestRhythmScore ?? 0);
@@ -1823,7 +1980,6 @@ function mountRhythmGame({ mountEl, store, audio, onReplay, onExit, onCompleteRe
       if (state.laneHitFlash[i] > 0) state.laneHitFlash[i] = Math.max(0, state.laneHitFlash[i] - dt);
     }
 
-    // Check missed notes
     for (const n of state.notes) {
       if (!n.judged && state.elapsed - n.hitTime > GOOD_WIN) {
         n.judged = true;
@@ -1831,14 +1987,14 @@ function mountRhythmGame({ mountEl, store, audio, onReplay, onExit, onCompleteRe
         state.misses += 1;
         state.combo = 0;
         state.missShakeTimer = 0.14;
-        addFloat('¡UPS!', LANE_XS[n.lane], HIT_Y - 8, '#ff8d82');
+        addFloat('¡UPS!', LANE_XS[n.lane], HIT_Y - 12, '#ff8d82');
       }
     }
 
     for (const wv of state.waves) {
       wv.life -= dt;
       const p = 1 - Math.max(0, wv.life / wv.maxLife);
-      wv.r = 10 + p * (wv.maxR - 10);
+      wv.r = 12 + p * (wv.maxR - 12);
     }
     state.waves = state.waves.filter((w) => w.life > 0);
 
@@ -1846,7 +2002,7 @@ function mountRhythmGame({ mountEl, store, audio, onReplay, onExit, onCompleteRe
       pt.life -= dt;
       pt.x += pt.vx * dt;
       pt.y += pt.vy * dt;
-      pt.vy += 60 * dt;
+      pt.vy += 70 * dt;
     }
     state.particles = state.particles.filter((p) => p.life > 0);
 
@@ -1865,43 +2021,60 @@ function mountRhythmGame({ mountEl, store, audio, onReplay, onExit, onCompleteRe
       ctx.translate(Math.round((Math.random() - 0.5) * 3), 0);
     }
 
-    // 1. Cozy dusk / golden-twilight swamp sky stage (0..66)
-    ctx.fillStyle = '#33283d';
-    ctx.fillRect(0, 0, W, 24);
-    ctx.fillStyle = '#573b44';
-    ctx.fillRect(0, 24, W, 22);
-    ctx.fillStyle = '#875747';
-    ctx.fillRect(0, 46, W, 20);
-
-    // Twinkling warm butter-gold stars
-    for (const st of state.stars) {
-      const bright = Math.sin(state.elapsed * 3.5 + st.phase) > 0.2;
-      ctx.fillStyle = bright ? '#fff2bd' : '#a8877c';
-      ctx.fillRect(st.x, st.y, bright ? 2 : 1, bright ? 2 : 1);
+    // 1. Ordered 4x4 Bayer-dithered golden-twilight sky stage (0..90)
+    if (duskBackdrop) {
+      ctx.drawImage(duskBackdrop, 0, 0);
+    } else {
+      ctx.fillStyle = '#4d3345';
+      ctx.fillRect(0, 0, W, SPAWN_Y);
     }
 
-    // Warm creamy crescent moon
+    // Twinkling 2-size warm butter-gold stars
+    for (const st of state.stars) {
+      const bright = Math.sin(state.elapsed * 3.5 + st.phase) > 0.15;
+      ctx.fillStyle = bright ? '#fff2bd' : '#a8877c';
+      if (st.big && bright) {
+        ctx.fillRect(st.x, st.y - 1, 1, 3);
+        ctx.fillRect(st.x - 1, st.y, 3, 1);
+      } else {
+        ctx.fillRect(st.x, st.y, bright ? 2 : 1, bright ? 2 : 1);
+      }
+    }
+
+    // Creamy crescent moon with soft dithered halo
+    ctx.fillStyle = 'rgba(255, 239, 194, 0.22)';
+    ctx.fillRect(194, 10, 22, 22);
     ctx.fillStyle = '#ffefc2';
-    ctx.fillRect(148, 10, 10, 10);
-    ctx.fillStyle = '#33283d';
-    ctx.fillRect(152, 9, 8, 8);
+    ctx.fillRect(199, 14, 13, 13);
+    ctx.fillStyle = '#2a2038';
+    ctx.fillRect(204, 12, 10, 10);
 
-    // Cozy warm lantern glow at horizon corners
-    const glowPulse = 0.22 + 0.08 * Math.sin(state.elapsed * 4);
+    // Distant horizon silhouettes & warm lantern glow corners
+    drawAcaciaSilhouette(ctx, 54, SPAWN_Y - 4, 24, 14, '#3d2830');
+    drawAcaciaSilhouette(ctx, 188, SPAWN_Y - 4, 24, 14, '#3d2830');
+
+    const glowPulse = 0.22 + 0.08 * Math.sin(state.elapsed * 4.2);
     ctx.fillStyle = `rgba(255, 198, 102, ${glowPulse.toFixed(2)})`;
-    ctx.fillRect(24, 46, 18, 18);
-    ctx.fillRect(W - 42, 46, 18, 18);
+    ctx.fillRect(26, SPAWN_Y - 30, 26, 26);
+    ctx.fillRect(W - 52, SPAWN_Y - 30, 26, 26);
+    const lanternScale = getSpriteScaleForTarget('lantern', 32, 1);
+    renderSpriteCentered(ctx, 'lantern', 39, SPAWN_Y - 17, lanternScale, false);
+    renderSpriteCentered(ctx, 'lantern', W - 39, SPAWN_Y - 17, lanternScale, true);
 
-    // Side reeds
-    const sway = Math.round(Math.sin(state.elapsed * (Math.PI / beat)) * 1.5);
-    renderSpriteCentered(ctx, 'reed_left', 14 + sway, 40, 2, false);
-    renderSpriteCentered(ctx, 'reed_right', W - 14 - sway, 40, 2, false);
+    // Swaying reeds on beat
+    const reedScale = getSpriteScaleForTarget('reed_left', 82, 2);
+    const sway = Math.round(Math.sin(state.elapsed * (Math.PI / beat)) * 2);
+    renderSpriteCentered(ctx, 'reed_left', 16 + sway, 54, reedScale, false);
+    renderSpriteCentered(ctx, 'reed_right', W - 16 - sway, 54, reedScale, false);
 
     // 2. Shoebill bobbing to the beat
+    const birdScale = getSpriteScaleForTarget('adult_idle_1', 88, 2);
+    const birdCached = typeof getSpriteCanvas === 'function' ? getSpriteCanvas('adult_idle_1') : null;
+    const birdHalfH = birdCached ? Math.round((birdCached.height * birdScale) / 2) : 28;
     const beatPhase = (state.elapsed / beat) % 1;
-    const beatBounce = beatPhase < 0.22 ? Math.round((1 - beatPhase / 0.22) * 3) : 0;
+    const beatBounce = beatPhase < 0.22 ? Math.round((1 - beatPhase / 0.22) * 4) : 0;
     const birdX = W / 2;
-    const birdY = 38 - beatBounce;
+    const birdY = SPAWN_Y - 3 - birdHalfH - beatBounce;
 
     // Clatter shockwave rings behind/around beak
     for (const wv of state.waves) {
@@ -1921,73 +2094,93 @@ function mountRhythmGame({ mountEl, store, audio, onReplay, onExit, onCompleteRe
     } else if (beatBounce > 1) {
       birdKey = 'adult_bow';
     }
-    renderSpriteCentered(ctx, birdKey, birdX, birdY, 2, false);
+    const drawnBird = renderSpriteCentered(ctx, birdKey, birdX, birdY, birdScale, false);
     if (activeHatKey) {
-      renderSpriteCentered(ctx, activeHatKey, birdX - 9, birdY - 22, 1, false);
+      const hatScale = getSpriteScaleForTarget(activeHatKey, 22, 1);
+      const hatOffsetX = Math.round(drawnBird.width * 0.16);
+      const hatOffsetY = Math.round(drawnBird.height * 0.42);
+      renderSpriteCentered(ctx, activeHatKey, birdX - hatOffsetX, birdY - hatOffsetY, hatScale, false);
     }
 
-    // 3. Carved wood/brass divider + 3 warm bamboo reed lanes (66..210)
-    ctx.fillStyle = '#c9934b';
-    ctx.fillRect(0, SPAWN_Y - 2, W, 2);
-    ctx.fillStyle = '#6e492c';
-    ctx.fillRect(0, SPAWN_Y, W, 2);
-    ctx.fillStyle = '#241913';
-    ctx.fillRect(0, SPAWN_Y + 2, W, H - SPAWN_Y - 2);
+    // 3. Carved wood/brass stage beam + 3 warm bamboo reed lanes (90..270)
+    ctx.fillStyle = '#e8be78';
+    ctx.fillRect(0, SPAWN_Y - 3, W, 2);
+    ctx.fillStyle = '#b87e34';
+    ctx.fillRect(0, SPAWN_Y - 1, W, 2);
+    ctx.fillStyle = '#5c3b23';
+    ctx.fillRect(0, SPAWN_Y + 1, W, 2);
+    ctx.fillStyle = '#241811';
+    ctx.fillRect(0, SPAWN_Y + 3, W, H - SPAWN_Y - 3);
 
-    // Lane rails & flash beams
+    // Lane rails, bamboo nodes & flash beams
     for (let i = 0; i < 3; i++) {
       const lx = LANE_XS[i];
-      const laneLeft = lx - 22;
-      const laneW = 44;
+      const laneLeft = lx - 30;
+      const laneW = 60;
 
-      // Warm wood lane background
-      ctx.fillStyle = i === 1 ? '#33231a' : '#2a1d15';
-      ctx.fillRect(laneLeft, SPAWN_Y + 2, laneW, H - SPAWN_Y - 2);
+      // Warm walnut lane bed
+      ctx.fillStyle = i === 1 ? '#34241b' : '#2b1d16';
+      ctx.fillRect(laneLeft, SPAWN_Y + 3, laneW, H - SPAWN_Y - 3);
 
-      // Pressed lane glow beam
+      // Pressed lane warm glow beam
       if (state.laneFlash[i] > 0) {
-        const a = (state.laneFlash[i] / 0.18) * 0.28;
+        const a = (state.laneFlash[i] / 0.2) * 0.3;
         ctx.save();
         ctx.globalAlpha = a;
         ctx.fillStyle = LANE_COLORS[i];
-        ctx.fillRect(laneLeft + 2, SPAWN_Y + 2, laneW - 4, HIT_Y - SPAWN_Y + 8);
+        ctx.fillRect(laneLeft + 3, SPAWN_Y + 3, laneW - 6, HIT_Y - SPAWN_Y + 10);
         ctx.restore();
       }
 
-      // Vertical bamboo-wood guide lines
-      ctx.fillStyle = '#7a593a';
-      ctx.fillRect(laneLeft, SPAWN_Y + 2, 2, H - SPAWN_Y - 2);
-      ctx.fillRect(laneLeft + laneW - 2, SPAWN_Y + 2, 2, H - SPAWN_Y - 2);
+      // Vertical bamboo guide rails with joint highlights
+      ctx.fillStyle = '#7d5b3b';
+      ctx.fillRect(laneLeft, SPAWN_Y + 3, 2, H - SPAWN_Y - 3);
+      ctx.fillRect(laneLeft + laneW - 2, SPAWN_Y + 3, 2, H - SPAWN_Y - 3);
+      ctx.fillStyle = '#a87d52';
+      for (let ny = SPAWN_Y + 20; ny < H - 10; ny += 34) {
+        ctx.fillRect(laneLeft, ny, 2, 2);
+        ctx.fillRect(laneLeft + laneW - 2, ny, 2, 2);
+      }
 
-      // Center bamboo stalk line
-      ctx.fillStyle = '#473222';
-      ctx.fillRect(lx - 1, SPAWN_Y + 4, 2, HIT_Y - SPAWN_Y - 8);
+      // Center guide stalk
+      ctx.fillStyle = '#4a3423';
+      ctx.fillRect(lx - 1, SPAWN_Y + 6, 2, HIT_Y - SPAWN_Y - 12);
     }
 
-    // Warm honey beat measure bars scrolling down
+    // Warm honey scrolling beat measure bars
     const firstBeatIdx = Math.max(0, Math.floor((state.elapsed - 0.3) / beat));
     const lastBeatIdx = Math.ceil((state.elapsed + TRAVEL_TIME) / beat);
-    ctx.fillStyle = 'rgba(242, 206, 136, 0.18)';
+    ctx.fillStyle = 'rgba(242, 206, 136, 0.19)';
     for (let b = firstBeatIdx; b <= lastBeatIdx; b++) {
       const tHit = b * beat;
       const progress = 1 - (tHit - state.elapsed) / TRAVEL_TIME;
       if (progress >= 0 && progress <= 1.05) {
-        const y = Math.round(SPAWN_Y + progress * (HIT_Y - SPAWN_Y));
-        ctx.fillRect(14, y, W - 28, 1);
+        const y = Math.round(SPAWN_Y + 3 + progress * (HIT_Y - SPAWN_Y - 3));
+        ctx.fillRect(16, y, W - 32, 1);
       }
     }
 
-    // 4. Warm golden-amber hit line bar & lane receptors
+    // 4. Glowing brass-amber hit line bar & lane receptors
     ctx.fillStyle = '#c9934b';
-    ctx.fillRect(12, HIT_Y - 2, W - 24, 4);
-    ctx.fillStyle = '#ffe5a8';
-    ctx.fillRect(14, HIT_Y - 1, W - 28, 1);
+    ctx.fillRect(14, HIT_Y - 3, W - 28, 6);
+    ctx.fillStyle = '#ffebb8';
+    ctx.fillRect(16, HIT_Y - 1, W - 32, 2);
 
     for (let i = 0; i < 3; i++) {
       const lx = LANE_XS[i];
       const activeHit = state.laneHitFlash[i] > 0;
       const pressed = state.laneFlash[i] > 0;
-      const r = activeHit ? 14 : pressed ? 13 : 11;
+      const r = activeHit ? 18 : pressed ? 16 : 14;
+
+      if (activeHit || pressed) {
+        ctx.save();
+        ctx.globalAlpha = activeHit ? 0.35 : 0.2;
+        ctx.fillStyle = LANE_COLORS[i];
+        ctx.beginPath();
+        ctx.arc(lx, HIT_Y, r + 5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
 
       ctx.fillStyle = activeHit ? LANE_COLORS[i] : '#3a271c';
       ctx.beginPath();
@@ -2001,33 +2194,44 @@ function mountRhythmGame({ mountEl, store, audio, onReplay, onExit, onCompleteRe
       ctx.stroke();
 
       // Lane short tag beneath hit circle
-      ctx.fillStyle = '#f0dec0';
-      ctx.font = 'bold 8px monospace';
+      ctx.fillStyle = '#f2dfc0';
+      ctx.font = 'bold 10px monospace';
       ctx.textAlign = 'center';
-      ctx.fillText(LANE_NAMES[i], lx, HIT_Y + 22);
+      ctx.fillText(LANE_NAMES[i], lx, HIT_Y + 29);
     }
 
     // 5. Falling notes (fireflies & musical notes)
+    const fireflyBaseScale = getSpriteScaleForTarget('firefly', 28, 2);
+    const noteBaseScale = getSpriteScaleForTarget('note', 28, 2);
     for (const n of state.notes) {
       if (n.judged) continue;
       const timeUntilHit = n.hitTime - state.elapsed;
       if (timeUntilHit > TRAVEL_TIME || timeUntilHit < -GOOD_WIN) continue;
 
       const progress = 1 - timeUntilHit / TRAVEL_TIME;
-      const ny = SPAWN_Y + progress * (HIT_Y - SPAWN_Y);
+      const ny = SPAWN_Y + 3 + progress * (HIT_Y - SPAWN_Y - 3);
       const lx = LANE_XS[n.lane];
       const nearZone = Math.abs(timeUntilHit) <= GOOD_WIN;
 
-      // Glowing lane halo under each note for instant color-coded readability
+      // Subtle motion trail above falling note
+      ctx.fillStyle = 'rgba(255, 232, 160, 0.28)';
+      ctx.fillRect(lx - 1, Math.round(ny - 18), 2, 10);
+
+      // Glowing lane halo under each note
       ctx.save();
-      ctx.globalAlpha = nearZone ? 0.55 : 0.3;
+      ctx.globalAlpha = nearZone ? 0.58 : 0.32;
       ctx.fillStyle = LANE_COLORS[n.lane];
       ctx.beginPath();
-      ctx.arc(lx, Math.round(ny), nearZone ? 12 : 9, 0, Math.PI * 2);
+      ctx.arc(lx, Math.round(ny), nearZone ? 16 : 12, 0, Math.PI * 2);
       ctx.fill();
       ctx.restore();
 
-      const scale = n.kind === 'firefly' ? (nearZone ? 3 : 2) : 2;
+      const scale =
+        n.kind === 'firefly'
+          ? nearZone
+            ? Math.min(3, fireflyBaseScale + 1)
+            : fireflyBaseScale
+          : noteBaseScale;
       renderSpriteCentered(ctx, n.kind, lx, ny, scale, false);
     }
 
@@ -2038,7 +2242,7 @@ function mountRhythmGame({ mountEl, store, audio, onReplay, onExit, onCompleteRe
     }
 
     // 7. Floating judgment text
-    ctx.font = 'bold 9px monospace';
+    ctx.font = 'bold 11px monospace';
     ctx.textAlign = 'center';
     for (const fl of state.floats) {
       const alpha = Math.min(1, fl.life / (fl.maxLife * 0.45));
@@ -2105,13 +2309,7 @@ function mountRhythmGame({ mountEl, store, audio, onReplay, onExit, onCompleteRe
     }
   };
 
-  const onExitTap = (e) => {
-    e.preventDefault();
-    onExit();
-  };
-
   canvas.addEventListener('pointerdown', onCanvasPointer);
-  exitBtn.addEventListener('pointerdown', onExitTap);
   window.addEventListener('keydown', onKeyDown);
 
   updateHud();
@@ -2126,7 +2324,6 @@ function mountRhythmGame({ mountEl, store, audio, onReplay, onExit, onCompleteRe
       el.removeEventListener('pointerdown', fn);
     }
     canvas.removeEventListener('pointerdown', onCanvasPointer);
-    exitBtn.removeEventListener('pointerdown', onExitTap);
     window.removeEventListener('keydown', onKeyDown);
   };
 }
@@ -2141,7 +2338,7 @@ export function createMinigameManager(mountEl, store, audio, onFinish) {
   let currentGameId = null;
   let cleanupCurrent = null;
 
-  function close() {
+  function teardownCurrent() {
     if (typeof cleanupCurrent === 'function') {
       try {
         cleanupCurrent();
@@ -2156,13 +2353,23 @@ export function createMinigameManager(mountEl, store, audio, onFinish) {
     }
   }
 
+  function close() {
+    const wasActive = active;
+    teardownCurrent();
+    if (wasActive) {
+      safeAudio(audio, 'syncWithState');
+    }
+  }
+
   function open(gameId) {
     if (!mountEl) return;
-    close();
+    teardownCurrent();
 
     const resolvedId = gameId === 'rhythm' ? 'rhythm' : 'fishing';
     active = true;
     currentGameId = resolvedId;
+
+    safeAudio(audio, 'setMusicMood', 'minigame');
 
     const handleReplay = () => {
       open(resolvedId);

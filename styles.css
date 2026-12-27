@@ -102,7 +102,7 @@ canvas {
   overflow: hidden;
 }
 
-/* Vertical Carved-Wood Phone Shell */
+/* Vertical Carved-Wood Phone Shell (16-bit handcrafted grain + brass sheen) */
 .phone-shell {
   position: relative;
   width: 100%;
@@ -115,7 +115,14 @@ canvas {
   padding: max(6px, env(safe-area-inset-top)) 8px max(8px, env(safe-area-inset-bottom)) 8px;
   background-color: var(--casing-bg);
   background-image:
-    linear-gradient(180deg, rgba(242, 207, 136, 0.06) 0%, rgba(0, 0, 0, 0) 24%, rgba(20, 12, 7, 0.22) 100%);
+    repeating-linear-gradient(
+      90deg,
+      rgba(255, 224, 170, 0.018) 0px,
+      rgba(255, 224, 170, 0.018) 3px,
+      rgba(16, 9, 4, 0.03) 3px,
+      rgba(16, 9, 4, 0.03) 7px
+    ),
+    linear-gradient(180deg, rgba(242, 207, 136, 0.07) 0%, rgba(0, 0, 0, 0) 24%, rgba(20, 12, 7, 0.24) 100%);
   overflow: hidden;
 }
 
@@ -435,20 +442,27 @@ canvas {
 }
 
 /* ==========================================================================
-   HERO SWAMP CANVAS STAGE (BAMBOO & BRASS RECESSED BEZEL)
+   HERO SWAMP CANVAS STAGE (BAMBOO & BRASS RIVETED BEZEL — 240x280 16-BIT)
    ========================================================================== */
 .stage-frame {
+  position: relative;
   flex: 1 1 auto;
   min-height: 0;
   display: flex;
-  padding: 5px;
-  background: #5b3f29;
+  padding: 6px;
+  background:
+    radial-gradient(circle at 4px 4px, #f2cf88 0 1.6px, #6e481b 1.7px 2.4px, transparent 2.5px),
+    radial-gradient(circle at calc(100% - 4px) 4px, #f2cf88 0 1.6px, #6e481b 1.7px 2.4px, transparent 2.5px),
+    radial-gradient(circle at 4px calc(100% - 4px), #f2cf88 0 1.6px, #6e481b 1.7px 2.4px, transparent 2.5px),
+    radial-gradient(circle at calc(100% - 4px) calc(100% - 4px), #f2cf88 0 1.6px, #6e481b 1.7px 2.4px, transparent 2.5px),
+    linear-gradient(180deg, #63452d 0%, #543925 100%);
   border: 2px solid var(--casing-border);
   box-shadow:
     inset 0 2px 0 var(--brass),
     inset 0 -2px 0 #2a1c12,
     inset 2px 0 0 #8a623c,
-    inset -2px 0 0 #382518;
+    inset -2px 0 0 #382518,
+    0 2px 0 rgba(20, 12, 7, 0.45);
 }
 
 .stage-viewport {
@@ -469,8 +483,8 @@ canvas {
 
 #swamp-canvas {
   display: block;
-  width: min(100cqw, calc(100cqh * 180 / 210));
-  height: min(100cqh, calc(100cqw * 210 / 180));
+  width: min(100cqw, calc(100cqh * 240 / 280));
+  height: min(100cqh, calc(100cqw * 280 / 240));
   cursor: pointer;
 }
 
@@ -481,31 +495,43 @@ canvas {
   right: 6px;
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  gap: 4px;
   pointer-events: none;
   z-index: 4;
 }
 
 .stage-chip {
   font-family: var(--font-pixel);
-  font-size: 10px;
+  font-size: 9.5px;
   font-weight: 700;
-  padding: 3px 7px;
+  padding: 3px 6px;
   border: 2px solid var(--casing-border);
   box-shadow:
     0 2px 0 rgba(20, 12, 7, 0.55),
     inset 0 1px 0 rgba(255, 245, 220, 0.25);
+  white-space: nowrap;
 }
 
 .stage-chip--sleep {
   background: var(--sleep-plum);
   color: #f8efff;
+  flex-shrink: 0;
+}
+
+.stage-chip--music {
+  background: rgba(54, 38, 27, 0.88);
+  color: var(--gold);
+  border-color: var(--brass-dark);
+  max-width: 148px;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .stage-chip--demo {
   margin-left: auto;
   background: var(--brass-dark);
   color: #fff6dc;
+  flex-shrink: 0;
 }
 
 .toast-stack {
@@ -637,7 +663,8 @@ canvas {
 .dock-btn:active:not(.is-locked) {
   transform: translateY(2px);
   box-shadow:
-    inset 0 2px 0 rgba(24, 14, 8, 0.45),
+    inset 0 3px 0 rgba(24, 14, 8, 0.55),
+    inset 0 -1px 0 rgba(255, 244, 214, 0.14),
     0 0 0 var(--casing-border);
 }
 
@@ -936,43 +963,70 @@ canvas {
 }
 
 .book-card {
-  padding: 10px;
+  position: relative;
+  padding: 11px;
   background: var(--parchment-card);
   border: 2px solid var(--parchment-border);
-  box-shadow: 0 3px 0 rgba(92, 66, 38, 0.22);
+  box-shadow:
+    inset 0 1px 0 #fffdf7,
+    0 3px 0 rgba(92, 66, 38, 0.24);
 }
 
 .book-card--locked {
   background: var(--parchment-locked);
   border-style: dashed;
   border-color: #a88d61;
+  box-shadow: none;
 }
 
 .book-card-top {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 11px;
 }
 
 .book-icon-box {
-  width: 48px;
-  height: 48px;
+  position: relative;
+  width: 56px;
+  height: 56px;
   flex-shrink: 0;
   display: flex;
   align-items: center;
   justify-content: center;
-  background: #ebdcbb;
+  background:
+    radial-gradient(circle at 50% 45%, #f8eed4 0%, #e5d2a7 100%);
   border: 2px solid var(--brass-soft);
+  box-shadow:
+    inset 0 0 0 2px rgba(255, 250, 236, 0.7),
+    0 2px 0 rgba(92, 66, 38, 0.28);
+}
+
+.book-icon-box::after {
+  content: "";
+  position: absolute;
+  right: -4px;
+  bottom: -4px;
+  width: 11px;
+  height: 11px;
+  background: #b54534;
+  border: 1.5px solid #592017;
+  box-shadow: inset 1px 1px 0 #e67c6a;
+  border-radius: 50%;
 }
 
 .book-card--locked .book-icon-box {
   background: #d6c49e;
   border-color: #967b54;
+  box-shadow: inset 0 0 0 2px rgba(240, 226, 194, 0.35);
+}
+
+.book-card--locked .book-icon-box::after {
+  display: none;
 }
 
 .book-icon-box canvas {
-  width: 32px;
-  height: 32px;
+  width: 48px;
+  height: 48px;
 }
 
 .book-card--locked .book-icon-box canvas {
@@ -1214,8 +1268,57 @@ canvas {
   gap: 10px;
 }
 
+.settings-row--spaced {
+  margin-top: 8px;
+}
+
 .settings-row-info .settings-card-hint {
   margin-bottom: 0;
+}
+
+.settings-sub-title {
+  font-family: var(--font-pixel);
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--ink-light);
+  margin-bottom: 2px;
+}
+
+.settings-divider {
+  height: 2px;
+  margin: 10px 0;
+  background: rgba(30, 20, 14, 0.55);
+  border-bottom: 1px solid rgba(124, 88, 59, 0.45);
+}
+
+.music-now-playing {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 8px;
+  margin-top: 4px;
+  background: var(--casing-recess);
+  border: 1px solid var(--brass-dark);
+  box-shadow: inset 0 1px 0 rgba(0, 0, 0, 0.45);
+  font-family: var(--font-pixel);
+  font-size: 11px;
+  color: var(--gold);
+}
+
+.music-now-playing.is-muted {
+  color: var(--ink-dim);
+  border-color: var(--casing-border);
+}
+
+.music-note-glyph {
+  flex-shrink: 0;
+  color: var(--brass);
+}
+
+.music-track-text {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 /* Hats Grid */
